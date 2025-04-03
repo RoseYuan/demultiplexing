@@ -1,6 +1,7 @@
 CONDA_NAME:
 BAM_DIR: processed_data/merged_bams/
-REF_FILE:
+REF_FASTA: /home/siluo/public/SiyuanLuo/softwares/reference_data/hg38.fa
+VCF_FILE:
   lean: o33530_KI_vcfs_imputed/imputed_lean_pool.vcf.gz
   regain: o33530_KI_vcfs_imputed/imputed_regain_pool.vcf.gz
   stable: o33530_KI_vcfs_imputed/imputed_stable_pool.vcf.gz
@@ -23,3 +24,7 @@ GROUP_DIR:
    - o33530_CellRangerCount_2025-02-26--00-57-38/335301_05-S186_05_hsscAT_St_t1_ni_KI/
    - o33530_CellRangerCount_2025-02-26--00-57-38/335301_11-S186_11_hsscAT_St_t2_ni_KI/
 OUT_DIR: demultiplexed_bams_imputed/
+NUM_CLUSTERS:
+  lean: [2, 3, 4]
+  regain: [3, 5]
+  stable: [3, 5]

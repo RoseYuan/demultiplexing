@@ -1,25 +1,47 @@
-REF_FILE = config["REF_FILE"]
 CONDA_NAME = config['CONDA_NAME']
+VCF_FILE = config["VCF_FILE"]
 
 rule demuxlet:
     input:
         bam=os.path.join(config['BAM_DIR'], "{group}.bam"),
         bc=os.path.join(config['BAM_DIR'], "{group}.barcodes.tsv.gz"),
-        ref=directory(lambda wildcards: REF_FILE[wildcards.group])
+        vcf=directory(lambda wildcards: VCF_FILE[wildcards.group])
     output:
         os.path.join(config['OUT_DIR'], "demuxlet","{group}")
     threads: 20
-    conda: "sc-snp-demux.yml"
     params:
         cmd=f"conda run --no-capture-output -n {CONDA_NAME}"
     shell:
         """
-        {params.cmd} demuxlet --sam {input.bam} --vcf {input.ref} --field GT \
+        {params.cmd} demuxlet --sam {input.bam} --vcf {input.vcf} --field GT \
         --group-list {input.bc} --out {output} --alpha 0 --alpha 0.1 \
         --alpha 0.2 --alpha 0.3 --alpha 0.4 --alpha 0.5 2> {wildcards.group}_demuxlet.log
         """
 
 rule soupladle:
+    input: rule.souporcell.input
+
+rule souporcell:
+    input:
+        bam=os.path.join(config['BAM_DIR'], "{group}.bam"),
+        bc=os.path.join(config['BAM_DIR'], "{group}.barcodes.tsv.gz"),
+        ref=directory(config["REF_FASTA"])
+    output:
+        expand(
+            os.path.join(config['OUT_DIR'], "souporcell", "{group}_k{num_clusters}"),
+            num_clusters=config["NUM_CLUSTERS"]["{group}"]
+        )
+    params:
+        cmd=f"conda run --no-capture-output -n souporcell",
+        num_threads=10
+    shell:
+        """
+        {params.cmd} souporcell_pipeline.py \
+        -i {input.bam} \
+        -b {input.bc} -f {input.ref} \
+        -t {params.num_threads} -o {output} \
+        -k {wildcards.num_clusters} 2> {wildcards.group}_k{wildcards.num_clusters}_souporcell.log
+        """
 
 rule vireo:
 
