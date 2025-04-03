@@ -1,0 +1,31 @@
+REF_FILE = config["REF_FILE"]
+CONDA_NAME = config['CONDA_NAME']
+
+rule demuxlet:
+    input:
+        bam=os.path.join(config['BAM_DIR'], "{group}.bam"),
+        bc=os.path.join(config['BAM_DIR'], "{group}.barcodes.tsv.gz"),
+        ref=directory(lambda wildcards: REF_FILE[wildcards.group])
+    output:
+        os.path.join(config['OUT_DIR'], "demuxlet","{group}")
+    threads: 20
+    conda: "sc-snp-demux.yml"
+    params:
+        cmd=f"conda run --no-capture-output -n {CONDA_NAME}"
+    shell:
+        """
+        {params.cmd} demuxlet --sam {input.bam} --vcf {input.ref} --field GT \
+        --group-list {input.bc} --out {output} --alpha 0 --alpha 0.1 \
+        --alpha 0.2 --alpha 0.3 --alpha 0.4 --alpha 0.5 2> {wildcards.group}_demuxlet.log
+        """
+
+rule soupladle:
+
+rule vireo:
+
+rule demultiplexing:
+    input:
+        rules.demuxlet.input,
+        rules.soupladle.input,
+        rules.vireo.input
+    message: "Demultiplexing done"
