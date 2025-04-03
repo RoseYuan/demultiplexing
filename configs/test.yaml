@@ -1,4 +1,4 @@
-CONDA_NAME:
+CONDA_NAME: base
 BAM_DIR: processed_data/merged_bams/
 REF_FASTA: /home/siluo/public/SiyuanLuo/softwares/reference_data/hg38.fa
 VCF_FILE:

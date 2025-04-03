@@ -44,7 +44,27 @@ rule souporcell:
         """
 
 rule vireo:
-
+    input:
+        bam=os.path.join(config['BAM_DIR'], "{group}.bam"),
+        bc=os.path.join(config['BAM_DIR'], "{group}.barcodes.tsv.gz"),
+        ref=directory(config["REF_FASTA"])
+    output:
+        expand(
+            os.path.join(config['OUT_DIR'], "vireo", "{group}_k{num_clusters}"),
+            num_clusters=config["NUM_CLUSTERS"]["{group}"]
+        )
+    params:
+        cmd=f"conda run --no-capture-output -n vireo",
+        num_threads=10
+    shell:
+        """
+        {params.cmd} vireo \
+        -i {input.bam} \
+        -b {input.bc} -f {input.ref} \
+        -t {params.num_threads} -o {output} \
+        -k {wildcards.num_clusters} 2> {wildcards.group}_k{wildcards.num_clusters}_vireo.log
+        """
+        
 rule demultiplexing:
     input:
         rules.demuxlet.input,
