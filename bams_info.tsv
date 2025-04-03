@@ -1,0 +1,15 @@
+group	insulin_condition	timepoint	dir
+lean	insulin		o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI
+lean	non-insulin		o33530_CellRangerCount_2025-02-25--20-13-55/335301_09-S186_09_hsscAT_Lean_ni_KI
+regain	insulin	t0	o33530_CellRangerCount_2025-02-25--20-14-41/335301_04-S186_04_hsscAT_Rg_t0_i_KI
+regain	insulin	t1	o33530_CellRangerCount_2025-02-25--20-14-41/335301_08-S186_08_hsscAT_Rg_t1_i_KI
+regain	insulin	t2	o33530_CellRangerCount_2025-02-25--20-14-41/335301_14-S186_14_hsscAT_Rg_t2_i_KI
+regain	non-insulin	t0	o33530_CellRangerCount_2025-02-25--20-14-41/335301_03-S186_03_hsscAT_Rg_t0_ni_KI
+regain	non-insulin	t1	o33530_CellRangerCount_2025-02-25--20-14-41/335301_07-S186_07_hsscAT_Rg_t1_ni_KI
+regain	non-insulin	t2	o33530_CellRangerCount_2025-02-25--20-14-41/335301_13-S186_13_hsscAT_Rg_t2_ni_KI
+stable	insulin	t0	o33530_CellRangerCount_2025-02-26--00-57-38/335301_02-S186_02_hsscAT_St_t0_i_KI
+stable	insulin	t1	o33530_CellRangerCount_2025-02-26--00-57-38/335301_06-S186_06_hsscAT_St_t1_i_KI
+stable	insulin	t2	o33530_CellRangerCount_2025-02-26--00-57-38/335301_12-S186_12_hsscAT_St_t2_i_KI
+stable	non-insulin	t0	o33530_CellRangerCount_2025-02-26--00-57-38/335301_01-S186_01_hsscAT_St_t0_ni_KI
+stable	non-insulin	t1	o33530_CellRangerCount_2025-02-26--00-57-38/335301_05-S186_05_hsscAT_St_t1_ni_KI
+stable	non-insulin	t2	o33530_CellRangerCount_2025-02-26--00-57-38/335301_11-S186_11_hsscAT_St_t2_ni_KI
