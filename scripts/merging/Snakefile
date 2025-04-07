@@ -6,12 +6,13 @@ rule samtools_merge:
         lambda wildcards: expand("{sample_dir}possorted_genome_bam.bam", sample_dir=GROUP_DIR[wildcards.group])
     output:
         os.path.join(config['BAM_DIR'], "{group}.bam")
-    threads: 20
+    threads: 12
     params:
         cmd=f"conda run --no-capture-output -n {CONDA_NAME}"
     shell:
         """
-        {params.cmd} samtools merge -@ {threads} -o {output} {input} && samtools index {output}
+        {params.cmd} samtools merge -@ {threads} -o {output} {input}
+        samtools index {output} -@ {threads}
         """
 
 rule merging:

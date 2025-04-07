@@ -1,0 +1,61 @@
+---
+title: "analysis"
+format: html
+---
+
+```{r}
+library(ggplot2)
+library(tidyr)
+scale_color_manual(values = palette("Polychrome 36")) 
+```
+
+
+```{r}
+pca <- read.table("/home/siluo/public/SiyuanLuo/projects/demultiplexing/plink/pca_result.eigenvec", header=FALSE)
+# Read the groups.txt file
+group_data <- read.delim("/home/siluo/public/SiyuanLuo/projects/demultiplexing/groups.txt", sep = ":", header = FALSE, stringsAsFactors = FALSE)
+colnames(group_data) <- c("Group", "IDs")
+
+# Split the IDs into a list of vectors
+group_data$IDs <- strsplit(group_data$IDs, ",")
+
+# Flatten the group data into a more usable format
+group_info <- unlist(group_data$IDs)
+group_names <- rep(group_data$Group, lengths(group_data$IDs))
+
+# Create a mapping of ID pairs (V1, V2) to group names
+id_to_group <- paste(group_info, collapse = ",")
+group_names <- rep(group_data$Group, lengths(group_data$IDs))
+
+# Now, create a new column for the group in your pca dataframe
+
+# Combine the V1 and V2 to match your pca data with group info
+pca$id_combined <- paste(pca$V1, pca$V2, sep = "_")
+
+# Map the group names to the pca dataframe based on the id_combined value
+
+pca$Group <- ifelse(pca$id_combined %in% group_info, group_names[group_info %in%pca$id_combined], NA)
+
+# View the updated dataframe
+print(pca)
+```
+
+```{r}
+ggplot(pca, aes(x = V3, y=V4, color = Group)) +
+  geom_point(size=4, alpha=0.7) +
+  theme_minimal() +
+  labs(title = "PCA",
+       x = "PC1",
+       y = "PC2")
+```
+
+```{r}
+ggplot(pca, aes(x = V3, y=V4, color=id_combined)) +
+  geom_point(size=4, alpha=0.7) +
+  theme_minimal() +
+  labs(title = "PCA",
+       x = "PC1",
+       y = "PC2") +
+  scale_color_manual(values = palette("Polychrome 36")) 
+```
+

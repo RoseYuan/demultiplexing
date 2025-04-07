@@ -3,4 +3,9 @@
 o33530_*/*
 processed_data/*
 scSNP_calling_from_Falko
+.snakemake
+Restore
+scripts/merging/Restore
+._KI_respond_rg_st_subset.xlsx
+logs
 
