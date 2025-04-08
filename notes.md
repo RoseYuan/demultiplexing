@@ -49,3 +49,8 @@ gives the following output:
   plink --bfile plink/data --pca --out plink/pca_result
   ```
 # For each merged bam, get the barcode after QC
+
+# containers
+```
+singularity pull samtools_1.18.sif docker://staphb/samtools:1.18
+```

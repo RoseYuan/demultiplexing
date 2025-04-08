@@ -1,0 +1,36 @@
+# Path configurations
+BAM_DIR: processed_data/merged_bams/
+OUT_DIR: demultiplexed_bams_imputed/
+REF_FASTA: ../../softwares/reference_data/hg38.fa
+
+# VCF files
+VCF_FILE:
+  lean: o33530_KI_vcfs_imputed/imputed_lean_pool.vcf.gz
+  regain: o33530_KI_vcfs_imputed/imputed_regain_pool.vcf.gz
+  stable: o33530_KI_vcfs_imputed/imputed_stable_pool.vcf.gz
+
+# Sample groups
+GROUP_DIR:
+  lean: 
+   - o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/
+   - o33530_CellRangerCount_2025-02-25--20-13-55/335301_09-S186_09_hsscAT_Lean_ni_KI/
+  regain: 
+   - o33530_CellRangerCount_2025-02-25--20-14-41/335301_04-S186_04_hsscAT_Rg_t0_i_KI/
+   - o33530_CellRangerCount_2025-02-25--20-14-41/335301_08-S186_08_hsscAT_Rg_t1_i_KI/
+   - o33530_CellRangerCount_2025-02-25--20-14-41/335301_14-S186_14_hsscAT_Rg_t2_i_KI/
+   - o33530_CellRangerCount_2025-02-25--20-14-41/335301_03-S186_03_hsscAT_Rg_t0_ni_KI/
+   - o33530_CellRangerCount_2025-02-25--20-14-41/335301_07-S186_07_hsscAT_Rg_t1_ni_KI/
+   - o33530_CellRangerCount_2025-02-25--20-14-41/335301_13-S186_13_hsscAT_Rg_t2_ni_KI/
+  stable: 
+   - o33530_CellRangerCount_2025-02-26--00-57-38/335301_02-S186_02_hsscAT_St_t0_i_KI/
+   - o33530_CellRangerCount_2025-02-26--00-57-38/335301_06-S186_06_hsscAT_St_t1_i_KI/
+   - o33530_CellRangerCount_2025-02-26--00-57-38/335301_12-S186_12_hsscAT_St_t2_i_KI/
+   - o33530_CellRangerCount_2025-02-26--00-57-38/335301_01-S186_01_hsscAT_St_t0_ni_KI/
+   - o33530_CellRangerCount_2025-02-26--00-57-38/335301_05-S186_05_hsscAT_St_t1_ni_KI/
+   - o33530_CellRangerCount_2025-02-26--00-57-38/335301_11-S186_11_hsscAT_St_t2_ni_KI/
+
+# Cluster parameters
+NUM_CLUSTERS:
+  lean: [2, 3, 4]
+  regain: [3, 5]
+  stable: [3, 5]
