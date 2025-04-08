@@ -4,5 +4,3 @@ printshellcmds: True
 rerun-incomplete: True
 use-singularity: true
 singularity-args: "--bind $PUBLIC/SiyuanLuo/softwares/reference_data,/scratch"
-
-# sbatch -c 10 --time=04:00:00 --mem-per-cpu=8092 --wrap="snakemake --jobs 10 --profile profiles/slurm"

@@ -53,4 +53,11 @@ gives the following output:
 # containers
 ```
 singularity pull samtools_1.18.sif docker://staphb/samtools:1.18
+singularity pull docker://staphb/bcftools:1.21
+singularity pull docker://staphb/htslib:1.14
+```
+
+# Execution
+```
+sbatch -c 10 --time=04:00:00 --mem-per-cpu=8092 --wrap="snakemake --jobs 10 --profile profiles/slurm"
 ```
