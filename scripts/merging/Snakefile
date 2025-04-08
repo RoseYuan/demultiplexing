@@ -12,12 +12,7 @@ rule samtools_merge:
         "logs/merge_{group}.log"
     threads: 10
     resources:
-        tmpdir="/scratch/$USER",  # Faster than network storage
-        mpi="srun",
-        tasks=3,
-        runtime=240,
-        mem_mb_per_cpu=8092,
-        cpus_per_task=10
+        tmpdir="/scratch/$USER"  # Faster than network storage
     container:
         "containers/samtools_1.18.sif"
     shell:

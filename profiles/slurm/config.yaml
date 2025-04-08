@@ -4,24 +4,5 @@ printshellcmds: True
 rerun-incomplete: True
 use-singularity: true
 singularity-args: "--bind $PUBLIC/SiyuanLuo/softwares/reference_data,/scratch"
-# executor: slurm
 
-# default-resources:
-#   slurm_partition: 'standard'
-# Cluster submission
-# jobname: "{rule}.{jobid}"
-# cluster: sbatch -c 2 --time=01:00:00
-# cluster: "sbatch --mem-per-cpu={resources.mem_per_cpu} --time={resources.runtime} -c={resources.cpus}"
-# cluster: "sbatch --output=\"logs/{rule}/slurm_%x_%j.out\" --error=\"logs/{rule}/slurm_%x_%j.log\" --mem-per-cpu={resources.mem-per-cpu} --time={resources.runtime} -c={resources.cpus}"
-
-# # Job resources
-# set-resources:
-#     - samtools_merge:mem-per-cpu=8092
-#     - samtools_merge:runtime=04:00:00
-#     - samtools_merge:cpus=10
-
-# default-resources:
-#   runtime: "04:00:00"
-#   mem_per_cpu: 8092
-#   cpus: 4
 # sbatch -c 10 --time=04:00:00 --mem-per-cpu=8092 --wrap="snakemake --jobs 10 --profile profiles/slurm"

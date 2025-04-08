@@ -8,4 +8,8 @@ Restore
 scripts/merging/Restore
 ._KI_respond_rg_st_subset.xlsx
 logs
+slurm-*
+plots/*
+plink/*
+containers/*
 
