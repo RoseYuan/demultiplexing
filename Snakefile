@@ -1,6 +1,6 @@
 # Main workflow file
-configfile: "configs/config.yaml"
-
+# configfile: "configs/config.yaml"
+configfile: "configs/test.yaml"
 
 include: "scripts/merging/Snakefile"
 include: "scripts/demultiplexing/Snakefile"
