@@ -1,29 +1,30 @@
-# Files
+# Useful files
 ```
 cp ../../../_Projects/Human_AT/KarolinskaCohort/GSP_GDA/samplesheet_GDA_241009.csv .
 cp ../../../_Projects/Human_AT/KarolinskaCohort/GSP_GDA/'Samples Table.txt' .
 cp ../../../_Projects/Human_AT/KarolinskaCohort/GSP_GDA/vcf/from_plink_GRh38_only_chr_snps_filtered.vcf ./o33530_KI_vcfs
 ```
 
-# Merging
-Troubleshooting:
-
+# Merging BAM
+Troubleshooting: running out of RAM on local machine. Setting things up on Euler.
 
 # Split non-imputed vcf
 The groups.txt is generated manually from `KI_respond_rg_st_subset.xlsx`.
-
+```
+sbatch --time=04:00:00 --mem-per-cpu=8092 --wrap="bash scripts/mp_vcf.sh 2>&1 | tee logs/split_vcf.2025.04.09.log"
+```
 # vcf file analysis
 ## Basic stats
 ```
 bcftools stats o33530_KI_vcfs/from_plink_GRh38_only_chr_snps_filtered.vcf > vcf_stats.txt
 plot-vcfstats -p plots/ vcf_stats.txt
 ```
-Misreport by bcftools stats on Allele Frequency Distribution and Singleton Stats (SiS) due to the lack of AF information in the vcf file.
+Mis-report by `bcftools stats` on Allele Frequency Distribution and Singleton Stats (SiS) due to the lack of AF information in the vcf file.
 
 ```
 bcftools query -f '[%GT\t]\n' o33530_KI_vcfs/from_plink_GRh38_only_chr_snps_filtered.vcf | awk '{ c=0; for (i=1; i<=NF; i++) if ($i=="0/1" || $i=="1/0" || $i=="1/1") c++; print c }' | sort | uniq -c
 ```
-gives the following output:
+gives the following output about the frequency of each SNPs in the cohort:
 ```
 1029671 0
  123815 1
@@ -43,21 +44,47 @@ gives the following output:
   31914 8
   29525 9
   ```
-
+Try PCA analysis:
   ```
   plink --vcf o33530_KI_vcfs/from_plink_GRh38_only_chr_snps_filtered.vcf --make-bed --out plink/data
   plink --bfile plink/data --pca --out plink/pca_result
   ```
 # For each merged bam, get the barcode after QC
+```
+bash scripts/mp_bam.sh 2>&1 | tee logs/merge_barcodes.2025.04.08.log
+bash scripts/mp_bam.sh 2>&1 | tee logs/merge_new_barcodes.2025.04.09.log
+```
+There are duplicated barcodes! 
 
-# containers
+Solution: for the merged bam files, add a new tag "XT" that combines the barcode and original file name, and use this tag for demultiplexing, e.g. by specifying the --tag-group XT in demuxlet.
+```
+# add XT tags
+sbatch -c 10 --time=24:00:00 --mem-per-cpu=10240 --wrap="singularity exec -B /scratch containers/pysam_0.18.0.sif python scripts/add_xt_tag.py $PUBLIC/SiyuanLuo/projects/demultiplexing/processed_data/merged_bams/lean.bam"
+sbatch -c 10 --time=24:00:00 --mem-per-cpu=10240 --wrap="singularity exec -B /scratch containers/pysam_0.18.0.sif python scripts/add_xt_tag.py $PUBLIC/SiyuanLuo/projects/demultiplexing/processed_data/merged_bams/regain.bam"
+sbatch -c 10 --time=24:00:00 --mem-per-cpu=10240 --wrap="singularity exec -B /scratch containers/pysam_0.18.0.sif python scripts/add_xt_tag.py $PUBLIC/SiyuanLuo/projects/demultiplexing/processed_data/merged_bams/stable.bam"
+```
+
+Get new barcodes:
+```
+bash scripts/mp_bam.sh 2>&1 | tee logs/merge_new_barcodes.2025.04.09.log
+```
+
+Compress:
+```
+gzip -c processed_data/merged_bams/lean_barcodes.tsv > processed_data/merged_bams/lean_barcodes.tsv.gz
+```
+
+# Containers used
 ```
 singularity pull samtools_1.18.sif docker://staphb/samtools:1.18
 singularity pull docker://staphb/bcftools:1.21
 singularity pull docker://staphb/htslib:1.14
+singularity pull docker://kdgosik/demuxlet
 ```
 
 # Execution
 ```
 sbatch -c 10 --time=04:00:00 --mem-per-cpu=8092 --wrap="snakemake --jobs 10 --profile profiles/slurm"
+sbatch -c 10 --time=24:00:00 --mem-per-cpu=8092 --wrap="snakemake --jobs 10 --profile profiles/slurm"
+sbatch -c 10 --time=24:00:00 --mem-per-cpu=8092 --wrap="singularity exec -B /scratch containers/samtools_1.18.sif samtools sort -@ 10 -o $PUBLIC/SiyuanLuo/projects/demultiplexing/processed_data/merged_bams/lean.bam $PUBLIC/SiyuanLuo/projects/demultiplexing/processed_data/merged_bams/lean.unsorted.bam 2> logs/sort_lean.bam.log"
 ```

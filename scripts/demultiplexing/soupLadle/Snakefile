@@ -1,0 +1,39 @@
+imputed = int(config.get("imputed", 0))
+
+rule souporcell:
+    input:
+        bam=os.path.join(config['BAM_DIR'], "{group}.bam"),
+        bc=os.path.join(config['BAM_DIR'], "{group}.barcodes.tsv.gz"),
+        ref=config["REF_FASTA"]
+    output:
+        directory(os.path.join(config['OUT_DIR'],"souporcell","imputed{imputed}","{group}","k{num_clusters}"))
+    threads: 20
+    log:
+        "logs/demultiplexing/souporcell/imputed{imputed}/{group}/k{num_clusters}.log"
+    benchmark:
+        "benchmarks/demultiplexing/souporcell/imputed{imputed}/{group}/k{num_clusters}.txt"
+    resources:
+        tmpdir="/scratch/$USER"  # Faster than network storage
+    container:
+        "containers/souporcell_release.sif"
+    shell:
+        """
+        souporcell_pipeline.py \
+        -i {input.bam} \
+        -b {input.bc} -f {input.ref} \
+        -t {params.num_threads} -o {output} \
+        -k {wildcards.num_clusters} 2>&1 | tee {log}
+        """
+
+rule soupladle:
+    input:
+        expand(
+            os.path.join(config['OUT_DIR'],"souporcell","imputed{imputed}","{group}","k{num_clusters}"),
+            group=config["NUM_CLUSTERS"].keys(),
+            num_clusters=lambda wildcards: config["NUM_CLUSTERS"][wildcards.group]
+        )
+
+rule run_soupladle:
+    input:
+        rules.soupladle.input
+    message: "Running Soupladle completed"

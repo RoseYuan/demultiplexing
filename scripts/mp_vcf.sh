@@ -7,10 +7,16 @@ container_htslib="singularity exec -B /scratch containers/htslib_1.14.sif"
 ################## filter vcf to remove rows where all GT are homozygous ref ##################
 input="${PUBLIC}/SiyuanLuo/projects/demultiplexing/o33530_KI_vcfs/from_plink_GRh38_only_chr_snps_filtered.vcf"
 # compress and index
-${container_htslib} bgzip $input
-${container_htslib} tabix -p vcf ${input}.gz
+# ${container_htslib} bgzip $input
+# ${container_htslib} tabix -p vcf ${input}.gz
 # filter
-${container_bcftools} bcftools view -i 'COUNT(GT!="0/0")>0' "${input}.gz" -Oz -o "${input%.*}_alt.vcf.gz"
+${container_bcftools} bcftools view -i 'COUNT(GT!="0/0")>0' "${input}.gz" -Oz -o "${input%.*}_alt.unsorted.vcf.gz"
+
+# Sort the VCF by chromosome and position
+${container_bcftools} bcftools sort -Oz -o "${input%.*}_alt.vcf.gz" "${input%.*}_alt.unsorted.vcf.gz"
+# rm "${input%.*}_alt.unsorted.vcf.gz"
+# Index the sorted VCF
+${container_htslib} tabix -p vcf "${input%.*}_alt.vcf.gz"
 
 ################## split vcf into groups ##################
 input="${PUBLIC}/SiyuanLuo/projects/demultiplexing/o33530_KI_vcfs/from_plink_GRh38_only_chr_snps_filtered_alt.vcf.gz"
@@ -24,13 +30,19 @@ while IFS=: read -r group samples; do
     tmp_file=$(mktemp)
     echo "$sample_list" > "$tmp_file"
     
-    # Create group-specific VCF
-    ${container_bcftools} bcftools view -S "$tmp_file" -Oz -o "${output_path}/${group}.vcf.gz" "${input}" --threads 12
-    
-    # Index the new VCF
-    ${container_htslib} tabix -p vcf "${output_path}/${group}.vcf.gz"
+    # Create group-specific VCF (unsorted)
+    unsorted_vcf="${output_path}/${group}.unsorted.vcf.gz"
+    sorted_vcf="${output_path}/${group}.vcf.gz"
 
-    echo "Created ${group}.vcf.gz"
+    ${container_bcftools} bcftools view -S "$tmp_file" -Oz -o "$unsorted_vcf" "${input}" --threads 12
     
-    rm "${tmp_file}"
+    # Sort the VCF by chromosome and position
+    ${container_bcftools} bcftools sort -Oz -o "$sorted_vcf" "$unsorted_vcf"
+
+    # Index the sorted VCF
+    ${container_htslib} tabix -p vcf "$sorted_vcf"
+
+    echo "Created and sorted ${group}.vcf.gz"
+    
+    rm "${tmp_file}" "$unsorted_vcf"
 done < ${PUBLIC}/SiyuanLuo/projects/demultiplexing/groups.txt

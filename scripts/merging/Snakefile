@@ -6,6 +6,7 @@ rule samtools_merge:
     input:
         lambda wildcards: expand("{sample_dir}possorted_genome_bam.bam", sample_dir=config["GROUP_DIR"][wildcards.group])
     output:
+        tmp_bam = temp(os.path.join(config['BAM_DIR'], "{group}.unsorted.bam")),
         bam = os.path.join(config['BAM_DIR'], "{group}.bam"),
         bai = os.path.join(config['BAM_DIR'], "{group}.bam.bai")
     log:
@@ -17,7 +18,8 @@ rule samtools_merge:
         "containers/samtools_1.18.sif"
     shell:
         """
-        samtools merge -@ {threads} -o {output.bam} {input} 2> {log}
+        samtools merge -@ {threads} -o {output.tmp_bam} {input} 2> {log}
+        samtools sort -@ {threads} -o {output.bam} {output.tmp_bam} 2>> {log}
         samtools index {output.bam} -@ {threads} 2>> {log}
         """
 

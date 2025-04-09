@@ -3,4 +3,5 @@ keep-going: True
 printshellcmds: True
 rerun-incomplete: True
 use-singularity: true
+rerun-triggers: mtime
 singularity-args: "--bind $PUBLIC/SiyuanLuo/softwares/reference_data,/scratch"

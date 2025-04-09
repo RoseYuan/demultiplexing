@@ -1,0 +1,27 @@
+imputed = int(config.get("imputed", 0))
+
+rule vireo:
+    input:
+        bam=os.path.join(config['BAM_DIR'], "{group}.bam"),
+        bc=os.path.join(config['BAM_DIR'], "{group}.barcodes.tsv.gz"),
+        ref=config["REF_FASTA"]
+    output:
+        directory(os.path.join(config['OUT_DIR'], "vireo", "{group}_k{num_clusters}"))
+    params:
+        cmd=f"conda run --no-capture-output -n vireo",
+        num_threads=10
+    benchmark:
+        "benchmarks/vireo_{group}_imputed{imputed}.txt"
+    shell:
+        """
+        ls
+        """
+
+rule run_vireo:
+    input:
+        expand(
+            os.path.join(config['OUT_DIR'], "vireo", "{group}_k{num_clusters}"),
+            group=config["NUM_CLUSTERS"].keys(),
+            num_clusters=lambda wildcards: config["NUM_CLUSTERS"][wildcards.group]
+        )
+    message: "Running Vireo completed"
