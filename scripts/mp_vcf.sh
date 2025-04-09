@@ -21,7 +21,7 @@ new_header_vcf="${input%.*}_alt.vcf.gz"
 
 (zgrep "^#" $unsorted_vcf; zgrep -v "^#" $unsorted_vcf | sort -k1,1V -k2,2n) | ${container_htslib} bgzip > $old_header_vcf
 
-zgrep "^##contig=" $old_header_vcf | grep -E "ID=chr([1-9]|1[0-9]|2[0-2]|X|Y|M)," | sort -t= -k3,3V > filtered_contigs.txt
+zgrep "^##contig=" $old_header_vcf | grep -E "ID=chr([1-9]|1[0-9]|2[0-2]|X|Y)," | sort -t= -k3,3V > filtered_contigs.txt
 
 zgrep "^#" $old_header_vcf | awk '
   /^##contig=/ { next; }
@@ -58,7 +58,7 @@ while IFS=: read -r group samples; do
     # Sort the VCF by chromosome and position, and reformat the header
     (zgrep "^#" $unsorted_vcf; zgrep -v "^#" $unsorted_vcf | sort -k1,1V -k2,2n) | ${container_htslib} bgzip > $old_header_vcf
 
-    zgrep "^##contig=" $old_header_vcf | grep -E "ID=chr([1-9]|1[0-9]|2[0-2]|X|Y|M)," | sort -t= -k3,3V > filtered_contigs.txt
+    zgrep "^##contig=" $old_header_vcf | grep -E "ID=chr([1-9]|1[0-9]|2[0-2]|X|Y)," | sort -t= -k3,3V > filtered_contigs.txt
 
     zgrep "^#" $old_header_vcf | awk '
     /^##contig=/ { next; }
