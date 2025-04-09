@@ -7,7 +7,7 @@ rule demuxlet:
         bc=os.path.join(config['BAM_DIR'], "{group}_barcodes.tsv.gz"),
         vcf=lambda wildcards: config["VCF_FILE"]["imputed"][wildcards.group] if imputed else config["VCF_FILE"]["raw"][wildcards.group]
     output:
-        directory(os.path.join(config['OUT_DIR'], "separated_vcf","demuxlet","imputed{imputed}","{group}"))
+        best=os.path.join(config['OUT_DIR'], "separated_vcf","demuxlet","imputed{imputed}","{group}","res.best")
     threads: 20
     log:
         "logs/demultiplexing/separated_vcf/demuxlet/imputed{imputed}/{group}.log"
@@ -20,7 +20,7 @@ rule demuxlet:
     shell:
         """
         demuxlet --sam {input.bam} --vcf {input.vcf} --field GT --tag-group XT \
-        --group-list {input.bc} --out {output} --alpha 0 --alpha 0.1 \
+        --group-list {input.bc} --out $(dirname {output.best})/res --alpha 0 --alpha 0.1 \
         --alpha 0.2 --alpha 0.3 --alpha 0.4 --alpha 0.5 2>&1 | tee {log}
         """
 
@@ -30,7 +30,7 @@ rule demuxlet_mergedvcf:
         bc=os.path.join(config['BAM_DIR'], "{group}_barcodes.tsv.gz"),
         vcf=lambda wildcards: config["VCF_FILE_MERGED"]["imputed"] if imputed else config["VCF_FILE_MERGED"]["raw"]
     output:
-        directory(os.path.join(config['OUT_DIR'], "merged_vcf","demuxlet","imputed{imputed}","{group}"))
+        best=os.path.join(config['OUT_DIR'], "merged_vcf","demuxlet","imputed{imputed}","{group}","res.best")
     threads: 20
     log:
         "logs/demultiplexing/merged_vcf/demuxlet/imputed{imputed}/{group}.log"
@@ -43,19 +43,19 @@ rule demuxlet_mergedvcf:
     shell:
         """
         demuxlet --sam {input.bam} --vcf {input.vcf} --field GT --tag-group XT \
-        --group-list {input.bc} --out {output} --alpha 0 --alpha 0.1 \
+        --group-list {input.bc} --out $(dirname {output.best})/res --alpha 0 --alpha 0.1 \
         --alpha 0.2 --alpha 0.3 --alpha 0.4 --alpha 0.5 2>&1 | tee {log}
         """ # use --tag-group XT because the bam files are merged from multiple experiments so new tag is generated to differentiate repeated barcodes
 
 rule run_demuxlet:
     input:
-        # expand(
-        #     os.path.join(config['OUT_DIR'], "separated_vcf","demuxlet","imputed{imputed}","{group}"),
-        #     group=config["GROUP_DIR"].keys(),
-        #     imputed=imputed
-        # ),
         expand(
-            os.path.join(config['OUT_DIR'], "merged_vcf","demuxlet","imputed{imputed}","{group}"),
+            os.path.join(config['OUT_DIR'], "separated_vcf","demuxlet","imputed{imputed}","{group}","res.best"),
+            group=config["GROUP_DIR"].keys(),
+            imputed=imputed
+        ),
+        expand(
+            os.path.join(config['OUT_DIR'], "merged_vcf","demuxlet","imputed{imputed}","{group}","res.best"),
             group=config["GROUP_DIR"].keys(),
             imputed=imputed
         )

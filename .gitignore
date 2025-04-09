@@ -12,4 +12,6 @@ slurm-*
 plots/*
 plink/*
 containers/*
+filtered_contigs.txt
+header_fixed.txt
 

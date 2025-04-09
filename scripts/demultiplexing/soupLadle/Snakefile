@@ -3,7 +3,7 @@ imputed = int(config.get("imputed", 0))
 rule souporcell:
     input:
         bam=os.path.join(config['BAM_DIR'], "{group}.bam"),
-        bc=os.path.join(config['BAM_DIR'], "{group}.barcodes.tsv.gz"),
+        bc=os.path.join(config['BAM_DIR'], "{group}_barcodes.tsv.gz"),
         ref=config["REF_FASTA"]
     output:
         directory(os.path.join(config['OUT_DIR'],"souporcell","imputed{imputed}","{group}","k{num_clusters}"))
@@ -21,7 +21,7 @@ rule souporcell:
         souporcell_pipeline.py \
         -i {input.bam} \
         -b {input.bc} -f {input.ref} \
-        -t {params.num_threads} -o {output} \
+        -t {threads} -o {output} \
         -k {wildcards.num_clusters} 2>&1 | tee {log}
         """
 

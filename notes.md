@@ -97,21 +97,9 @@ samtools view -s 0.05 <bam> | awk '{print $3}' | grep -v '*' | uniq
 bcftools view <_.vcf.gz> | awk '{print $1}' | uniq
 ```
 
+# Cell barcode tag in bam files
+souporcell/vartrix doesn't support different cell tags, remake bam with cell tag as CB.
 
-unsorted_vcf=
-old_header_vcf=
-new_header_vcf=
 
-(zgrep "^#" $unsorted_vcf; zgrep -v "^#" $unsorted_vcf | sort -k1,1V -k2,2n) | bgzip > $old_header_vcf
-
-zgrep "^##contig=" $old_header_vcf | grep -E "ID=chr([1-9]|1[0-9]|2[0-2]|X|Y|M)," | sort -t= -k3,3V > filtered_contigs.txt
-
-zgrep "^#" $old_header_vcf | awk '
-  /^##contig=/ { next; }
-  /^#CHROM/ { chrom_line = $0; next; }
-  { print; }
-  END { while ((getline < "filtered_contigs.txt") > 0) print; print chrom_line; }
-' > header_fixed.txt
-
-bcftools reheader -h header_fixed.txt -o $new_header_vcf $old_header_vcf
-rm $unsorted_vcf $old_header_vcf
+# Test
+singularity exec containers/souporcell_release.sif souporcell_pipeline.py -i processed_data/merged_bams/lean.bam -b processed_data/merged_bams/lean_barcodes.tsv.gz -f ../../softwares/reference_data/hg38.fa -t 12 -o demultiplexed_res/souporcell/imputed0/lean/k2 -k 2 2>&1 | tee logs/test_souporcell.2025.04.09.log
