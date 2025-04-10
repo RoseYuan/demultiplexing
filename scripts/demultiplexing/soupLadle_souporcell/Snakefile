@@ -1,13 +1,13 @@
 imputed = int(config.get("imputed", 0))
 
-rule soupladle_souporcell:
+rule souporcell:
     input:
         bam=os.path.join(config['BAM_DIR'], "{group}.bam"),
         bc=os.path.join(config['BAM_DIR'], "{group}_barcodes.tsv.gz"),
         ref=config["REF_FASTA"]
     output:
         directory(os.path.join(config['OUT_DIR'],"soupLadle_souporcell","imputed{imputed}","{group}","k{num_clusters}"))
-    threads: 20
+    threads: 10
     log:
         "logs/demultiplexing/soupLadle_souporcell/imputed{imputed}/{group}/k{num_clusters}.log"
     benchmark:

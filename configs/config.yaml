@@ -40,9 +40,9 @@ GROUP_DIR:
 
 # Cluster parameters
 NUM_CLUSTERS:
-  lean: [2, 3, 4]
-  regain: [3, 5]
-  stable: [3, 5]
+  lean: [8]
+  regain: [4]
+  stable: [4]
 
 # Methods to use
 METHODS:
