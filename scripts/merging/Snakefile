@@ -24,16 +24,15 @@ rule samtools_sort:
     Sort BAM files using samtools within a Singularity container
     """
     input:
-        expand(
-            os.path.join(config['BAM_DIR'], "{group}.unsorted.bam"), 
-            group=config["GROUP_DIR"].keys()
-        )
+        lambda wildcards: os.path.join(config['BAM_DIR'], f"{wildcards.group}.unsorted.bam")
     output:
         bam = os.path.join(config['BAM_DIR'], "{group}.bam"),
         bai = os.path.join(config['BAM_DIR'], "{group}.bam.bai")
     log:
         "logs/sort_{group}.bam.log"
     threads: 10
+    wildcard_constraints:
+        group="[^.]+"  # Prevents dots in the group name
     resources:
         tmpdir="/scratch/$USER"  # Faster than network storage
     container:
