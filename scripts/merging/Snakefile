@@ -1,7 +1,8 @@
 
 rule samtools_merge:
     """
-    Merge BAM files from the same group using samtools within a Singularity container
+    Merge BAM files from the same group using samtools within a Singularity container.
+    If only one input file exists, it will be renamed/moved instead of merged.
     """
     input:
         lambda wildcards: expand("{sample_dir}possorted_genome_bam.bam", sample_dir=config["GROUP_DIR"][wildcards.group])
@@ -14,10 +15,17 @@ rule samtools_merge:
         tmpdir="/scratch/$USER"  # Faster than network storage
     container:
         "containers/samtools_1.18.sif"
-    shell:
-        """
-        samtools merge -@ {threads} -o {output} {input} 2> {log}
-        """
+    run:
+        input_files = input
+        if len(input_files) > 1:
+            shell("""
+                samtools merge -@ {threads} -o {output} {input} 2> {log}
+            """)
+        else:
+            # Only one file - just copy/rename it
+            shell("""
+                cp {input} {output} 2> {log}
+            """)
 
 rule samtools_sort:
     """
