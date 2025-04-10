@@ -1,10 +1,15 @@
 include: "demuxlet/Snakefile"
 # include: "vireo/Snakefile"
-# include: "soupladle/Snakefile"
+# include: "soupladle_souporcell/Snakefile"
 
 rule demultiplexing:
     input:
         rules.run_demuxlet.input
         # rules.run_soupladle.input,
         # rules.run_vireo.input
+        # [rules.run_demuxlet.input] if config["METHODS"]["demuxlet"] else [],
+        # [rules.run_vireo.input] if config["METHODS"]["vireo"] else [],
+        # [rules.run_souporcell.input] if config["METHODS"]["souporcell"] else [],
+        # [rules.run_soupLadle_souporcell.input] if config["METHODS"]["soupLadle_souporcell"] else [],
+        # [rules.run_soupLadle_vireo.input] if config["METHODS"]["soupLadle_vireo"] else []
     message: "Demultiplexing done"
