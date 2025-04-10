@@ -4,6 +4,7 @@ rule souporcell:
     input:
         bam=os.path.join(config['BAM_DIR'], "{group}.bam"),
         bc=os.path.join(config['BAM_DIR'], "{group}_barcodes.tsv.gz"),
+        vcf=
         ref=config["REF_FASTA"]
     output:
         directory(os.path.join(config['OUT_DIR'],"souporcell","imputed{imputed}","{group}","k{num_clusters}"))
@@ -22,18 +23,7 @@ rule souporcell:
         -i {input.bam} \
         -b {input.bc} -f {input.ref} \
         -t {threads} -o {output} \
+        --known_genotypes {input.vcf} \
         -k {wildcards.num_clusters} 2>&1 | tee {log}
         """
-
-rule soupladle:
-    input:
-        expand(
-            os.path.join(config['OUT_DIR'],"souporcell","imputed{imputed}","{group}","k{num_clusters}"),
-            group=config["NUM_CLUSTERS"].keys(),
-            num_clusters=lambda wildcards: config["NUM_CLUSTERS"][wildcards.group]
-        )
-
-rule run_soupladle:
-    input:
-        rules.soupladle.input
-    message: "Running Soupladle completed"
+# --known_genotypes must be .vcf but not .vcf.gz
