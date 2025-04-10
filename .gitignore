@@ -14,4 +14,6 @@ plink/*
 containers/*
 filtered_contigs.txt
 header_fixed.txt
+demultiplexed_res/*
+benchmarks/*
 
