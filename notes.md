@@ -103,3 +103,6 @@ souporcell/vartrix doesn't support different cell tags, remake bam with cell tag
 
 # Test
 singularity exec containers/souporcell_release.sif souporcell_pipeline.py -i processed_data/merged_bams/lean.bam -b processed_data/merged_bams/lean_barcodes.tsv.gz -f ../../softwares/reference_data/hg38.fa -t 12 -o demultiplexed_res/souporcell/imputed0/lean/k2 -k 2 2>&1 | tee logs/test_souporcell.2025.04.09.log
+
+# cancel
+sbatch --time=4:00:00 --wrap="snakemake --profile profiles/slurm --unlock"

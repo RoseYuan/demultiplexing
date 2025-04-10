@@ -8,7 +8,6 @@ rule demuxlet:
         vcf=lambda wildcards: config["VCF_FILE"]["imputed"][wildcards.group] if imputed else config["VCF_FILE"]["raw"][wildcards.group]
     output:
         best=os.path.join(config['OUT_DIR'], "separated_vcf","demuxlet","imputed{imputed}","{group}","res.best")
-    threads: 20
     log:
         "logs/demultiplexing/separated_vcf/demuxlet/imputed{imputed}/{group}.log"
     benchmark:
@@ -31,7 +30,6 @@ rule demuxlet_mergedvcf:
         vcf=lambda wildcards: config["VCF_FILE_MERGED"]["imputed"] if imputed else config["VCF_FILE_MERGED"]["raw"]
     output:
         best=os.path.join(config['OUT_DIR'], "merged_vcf","demuxlet","imputed{imputed}","{group}","res.best")
-    threads: 20
     log:
         "logs/demultiplexing/merged_vcf/demuxlet/imputed{imputed}/{group}.log"
     benchmark:
