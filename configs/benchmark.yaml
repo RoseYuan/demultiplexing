@@ -1,5 +1,5 @@
 # Path configurations
-BAM_DIR: processed_data/merged_bams/
+BAM_DIR: processed_data/processed_bams/
 OUT_DIR: benchmark_res/
 REF_FASTA: ../../softwares/reference_data/hg38.fa
 
@@ -35,8 +35,8 @@ NUM_CLUSTERS:
 
 # Methods to use
 METHODS:
-  demuxlet: True
-  vireo: True
-  souporcell: True
-  soupLadle_souporcell: True
-  soupLadle_vireo: True
+  demuxlet: False
+  vireo: False
+  souporcell: False
+  soupLadle_souporcell: False
+  soupLadle_vireo: False

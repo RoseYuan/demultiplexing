@@ -106,7 +106,7 @@ souporcell/vartrix doesn't support different cell tags, remake bam with cell tag
 
 
 # Test
-singularity exec containers/souporcell_release.sif souporcell_pipeline.py -i processed_data/merged_bams/lean.bam -b processed_data/merged_bams/lean_barcodes.tsv.gz -f ../../softwares/reference_data/hg38.fa -t 12 -o demultiplexed_res/souporcell/imputed0/lean/k2 -k 2 2>&1 | tee logs/test_souporcell.2025.04.09.log
+singularity exec containers/souporcell_release.sif souporcell_pipeline.py -i o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/possorted_genome_bam.bam -b o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/filtered_feature_bc_matrix/barcodes.tsv.gz -f ../../softwares/reference_data/hg38.fa -t 12 -o benchmark_res/soupLadle_souporcell/imputed0/lean/k8 -k 8 2>&1 | tee logs/test_souporcell.2025.04.10.log
 
 # cancel
 sbatch --time=4:00:00 --wrap="snakemake --profile profiles/slurm --unlock"

@@ -6,7 +6,7 @@ rule vireo:
         bc=os.path.join(config['BAM_DIR'], "{group}.barcodes.tsv.gz"),
         ref=config["REF_FASTA"]
     output:
-        directory(os.path.join(config['OUT_DIR'], "vireo", "{group}_k{num_clusters}"))
+        directory(os.path.join(config['OUT_DIR'], "vireo", "{group}"))
     params:
         cmd=f"conda run --no-capture-output -n vireo",
         num_threads=10
@@ -20,7 +20,7 @@ rule vireo:
 rule run_vireo:
     input:
         expand(
-            os.path.join(config['OUT_DIR'], "vireo", "{group}_k{num_clusters}"),
+            os.path.join(config['OUT_DIR'], "vireo", "{group}"),
             group=config["NUM_CLUSTERS"].keys(),
             num_clusters=lambda wildcards: config["NUM_CLUSTERS"][wildcards.group]
         )

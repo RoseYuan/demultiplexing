@@ -15,17 +15,14 @@ rule samtools_merge:
         tmpdir="/scratch/$USER"  # Faster than network storage
     container:
         "containers/samtools_1.18.sif"
-    run:
-        input_files = input
-        if len(input_files) > 1:
-            shell("""
-                samtools merge -@ {threads} -o {output} {input} 2> {log}
-            """)
-        else:
-            # Only one file - just copy/rename it
-            shell("""
-                cp {input} {output} 2> {log}
-            """)
+    shell:
+        """
+        if [ $(echo {input} | wc -w) -gt 1 ]; then
+            samtools merge -@ {threads} -o {output} {input} 2> {log}
+        else
+            cp {input} {output} 2> {log}
+        fi
+        """
 
 rule samtools_sort:
     """
@@ -56,9 +53,22 @@ rule merging:
         expand(
             os.path.join(config['BAM_DIR'], "{group}.bam"), 
             group=config["GROUP_DIR"].keys()
-        ),
-        expand(
-            os.path.join(config['BAM_DIR'], "{group}.bam.bai"), 
-            group=config["GROUP_DIR"].keys()
         )
     message: "Merging and sorting bam files completed"
+
+rule prepare_bc:
+    input:
+        lambda wildcards: os.path.join(config['GROUP_DIR'][wildcards.group][0], "filtered_feature_bc_matrix/barcodes.tsv.gz"),
+    output:
+        os.path.join(config['BAM_DIR'], "{group}_barcodes.tsv.gz")
+    shell:
+        """ 
+        cp {input} {output}
+        """
+
+rule run_prepare_bc:
+    input:
+        expand(
+            os.path.join(config['BAM_DIR'], "{group}_barcodes.tsv.gz"),
+            group=config["GROUP_DIR"].keys()
+        )

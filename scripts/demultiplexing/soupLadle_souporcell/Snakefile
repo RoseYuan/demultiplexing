@@ -28,9 +28,15 @@ rule souporcell:
 rule soupLadle_souporcell:
     input:
         expand(
-            os.path.join(config['OUT_DIR'],"soupLadle_souporcell","imputed{imputed}","{group}","k{num_clusters}"),
-            group=config["NUM_CLUSTERS"].keys(),
-            num_clusters=lambda wildcards: config["NUM_CLUSTERS"][wildcards.group]
+            os.path.join(config['OUT_DIR'], "soupLadle_souporcell", "imputed{imputed}", "{group}", "k{num_clusters}"),
+            # Generate (group, num_clusters) pairs
+            zip,
+            # Repeat `imputed` for each combination
+            imputed=[imputed] * sum(len(v) for v in config["NUM_CLUSTERS"].values()),
+            # Expand groups (e.g., group1, group1, group2, group3)
+            group=[group for group in config["NUM_CLUSTERS"] for _ in config["NUM_CLUSTERS"][group]],
+            # Flatten num_clusters (e.g., 4,5,3,5)
+            num_clusters=[k for group in config["NUM_CLUSTERS"] for k in config["NUM_CLUSTERS"][group]],
         )
 
 rule run_soupLadle_souporcell:
