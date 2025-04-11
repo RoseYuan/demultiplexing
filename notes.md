@@ -86,7 +86,7 @@ singularity pull docker://kdgosik/demuxlet
 ```
 sbatch -c 10 --time=04:00:00 --mem-per-cpu=8092 --wrap="snakemake --jobs 10 --profile profiles/slurm"
 sbatch -c 10 --time=24:00:00 --mem-per-cpu=8092 --wrap="snakemake --jobs 10 --profile profiles/slurm"
-
+sbatch -c 10 --time=24:00:00 --mem-per-cpu=20480 --wrap="snakemake --jobs 10 --profile profiles/slurm"
 ## big memory
 sbatch -c 8 --time=24:00:00 --mem-per-cpu=102400 --wrap="snakemake --jobs 8 --profile profiles/slurm"
 

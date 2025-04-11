@@ -35,8 +35,10 @@ NUM_CLUSTERS:
 
 # Methods to use
 METHODS:
-  demuxlet: False
+  demuxlet: True
   vireo: False
   souporcell: False
   soupLadle_souporcell: False
   soupLadle_vireo: False
+
+tag_group: CB

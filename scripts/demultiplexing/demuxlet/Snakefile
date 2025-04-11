@@ -1,5 +1,6 @@
 # Get imputed flag as integer
 imputed = int(config.get("imputed", 0))
+tag_group = config.get("tag_group")
 
 rule demuxlet:
     input:
@@ -18,7 +19,7 @@ rule demuxlet:
         "containers/demuxlet_latest.sif"
     shell:
         """
-        demuxlet --sam {input.bam} --vcf {input.vcf} --field GT --tag-group XT \
+        demuxlet --sam {input.bam} --vcf {input.vcf} --field GT --tag-group {tag_group} \
         --group-list {input.bc} --out $(dirname {output.best})/res --alpha 0 --alpha 0.1 \
         --alpha 0.2 --alpha 0.3 --alpha 0.4 --alpha 0.5 2>&1 | tee {log}
         """
@@ -40,7 +41,7 @@ rule demuxlet_mergedvcf:
         "containers/demuxlet_latest.sif"
     shell:
         """
-        demuxlet --sam {input.bam} --vcf {input.vcf} --field GT --tag-group XT \
+        demuxlet --sam {input.bam} --vcf {input.vcf} --field GT --tag-group {tag_group} \
         --group-list {input.bc} --out $(dirname {output.best})/res --alpha 0 --alpha 0.1 \
         --alpha 0.2 --alpha 0.3 --alpha 0.4 --alpha 0.5 2>&1 | tee {log}
         """ # use --tag-group XT because the bam files are merged from multiple experiments so new tag is generated to differentiate repeated barcodes
