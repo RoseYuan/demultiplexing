@@ -13,6 +13,15 @@ The groups.txt is generated manually from `KI_respond_rg_st_subset.xlsx`.
 ```
 sbatch --time=04:00:00 --mem-per-cpu=8092 --wrap="bash scripts/mp_vcf.sh 2>&1 | tee logs/split_vcf.2025.04.09.log"
 ```
+# Merge imputed vcf
+```
+bcftools merge o33530_KI_vcfs_imputed/imputed_lean_pool.vcf.gz o33530_KI_vcfs_imputed/imputed_regain_pool.vcf.gz o33530_KI_vcfs_imputed/imputed_stable_pool.vcf.gz -o o33530_KI_vcfs_imputed/imputed_all_pool.vcf.gz -O z
+
+bcftools sort o33530_KI_vcfs_imputed/imputed_all_pool.vcf.gz -o o33530_KI_vcfs_imputed/imputed_all_pool.sorted.vcf.gz -O z
+
+tabix -p vcf o33530_KI_vcfs_imputed/imputed_all_pool.sorted.vcf.gz
+```
+
 # vcf file analysis
 ## Basic stats
 ```
@@ -85,17 +94,29 @@ singularity pull docker://kdgosik/demuxlet
 # Execution
 ```
 sbatch -c 10 --time=04:00:00 --mem-per-cpu=8092 --wrap="snakemake --jobs 10 --profile profiles/slurm"
-sbatch -c 10 --time=24:00:00 --mem-per-cpu=8092 --wrap="snakemake --jobs 10 --profile profiles/slurm"
-sbatch -c 10 --time=24:00:00 --mem-per-cpu=20480 --wrap="snakemake --jobs 10 --profile profiles/slurm"
+sbatch -c 10 --time=24:00:00 --mem-per-cpu=8092 --wrap="snakemake --jobs 10 --profile profiles/slurm" # 8G
+sbatch -c 10 --time=24:00:00 --mem-per-cpu=20480 --wrap="snakemake --jobs 10 --profile profiles/slurm" # 20G
+```
 ## big memory
-sbatch -c 8 --time=24:00:00 --mem-per-cpu=102400 --wrap="snakemake --jobs 8 --profile profiles/slurm"
-
+```
+sbatch -c 8 --time=24:00:00 --mem-per-cpu=102400 --wrap="snakemake --jobs 8 --profile profiles/slurm" # 100G
+sbatch -c 8 --time=24:00:00 --mem-per-cpu=40960 --wrap="snakemake --jobs 8 --profile profiles/slurm" # 40G
+```
+## Other test runs
+```
 sbatch -c 10 --time=24:00:00 --mem-per-cpu=8092 --wrap="singularity exec -B /scratch containers/samtools_1.18.sif 
 
 samtools sort -@ 10 -o $PUBLIC/SiyuanLuo/projects/demultiplexing/processed_data/merged_bams/lean.bam $PUBLIC/SiyuanLuo/projects/demultiplexing/processed_data/merged_bams/lean.unsorted.bam 2> logs/sort_lean.bam.log"
 ```
 
-# Check the ordering of the bam file and vcf file
+## Test souporcell
+singularity exec containers/souporcell_release.sif souporcell_pipeline.py -i o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/possorted_genome_bam.bam -b o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/filtered_feature_bc_matrix/barcodes.tsv.gz -f ../../softwares/reference_data/hg38.fa -t 12 -o benchmark_res/soupLadle_souporcell/imputed0/lean/k8 -k 8 2>&1 | tee logs/test_souporcell.2025.04.10.log
+
+## cancel
+sbatch --time=4:00:00 --wrap="snakemake --profile profiles/slurm --unlock"
+
+
+## Check the ordering of the bam file and vcf file
 ```
 samtools view -s 0.05 <bam> | awk '{print $3}' | grep -v '*' | uniq
 bcftools view <_.vcf.gz> | awk '{print $1}' | uniq
@@ -105,8 +126,5 @@ bcftools view <_.vcf.gz> | awk '{print $1}' | uniq
 souporcell/vartrix doesn't support different cell tags, remake bam with cell tag as CB.
 
 
-# Test
-singularity exec containers/souporcell_release.sif souporcell_pipeline.py -i o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/possorted_genome_bam.bam -b o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/filtered_feature_bc_matrix/barcodes.tsv.gz -f ../../softwares/reference_data/hg38.fa -t 12 -o benchmark_res/soupLadle_souporcell/imputed0/lean/k8 -k 8 2>&1 | tee logs/test_souporcell.2025.04.10.log
-
-# cancel
-sbatch --time=4:00:00 --wrap="snakemake --profile profiles/slurm --unlock"
+# Others
+Previous code: `~/public/_Projects/Murcia_AT_response/scripts/genotype_array_processing`

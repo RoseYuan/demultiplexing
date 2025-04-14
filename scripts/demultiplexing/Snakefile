@@ -1,8 +1,8 @@
 include: "demuxlet/Snakefile"
 # include: "vireo/Snakefile"
 include: "souporcell/Snakefile"
-include: "soupladle_souporcell/Snakefile"
-include: "soupladle_vireo/Snakefile"
+include: "soupLadle_souporcell/Snakefile"
+include: "soupLadle_vireo/Snakefile"
 
 rule demultiplexing:
     input:

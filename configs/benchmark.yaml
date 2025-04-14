@@ -4,7 +4,7 @@ OUT_DIR: benchmark_res/
 REF_FASTA: ../../softwares/reference_data/hg38.fa
 
 # VCF files
-imputed: 0
+imputed: 1
 VCF_FILE:
   imputed:
     lean: o33530_KI_vcfs_imputed/imputed_lean_pool.vcf.gz
@@ -15,7 +15,7 @@ VCF_FILE:
     regain: o33530_KI_vcfs/regain.vcf.gz
     stable: o33530_KI_vcfs/stable.vcf.gz
 VCF_FILE_MERGED:
-  imputed:
+  imputed: o33530_KI_vcfs_imputed/imputed_all_pool_alt.vcf.gz
   raw: o33530_KI_vcfs/from_plink_GRh38_only_chr_snps_filtered_alt.vcf.gz
 
 # Sample groups
