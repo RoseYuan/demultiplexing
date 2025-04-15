@@ -7,6 +7,8 @@ container_htslib="singularity exec containers/htslib_1.14.sif"
 ################## filter vcf to remove rows where all GT are homozygous ref ##################
 # input="${PUBLIC}/SiyuanLuo/projects/demultiplexing/o33530_KI_vcfs_imputed/imputed_all_pool.vcf"
 input="${PUBLIC}/SiyuanLuo/projects/demultiplexing/o33530_KI_vcfs_imputed/imputed_lean_pool.vcf"
+# input="${PUBLIC}/SiyuanLuo/projects/demultiplexing/o33530_KI_vcfs_imputed/imputed_stable_pool.vcf"
+# input="${PUBLIC}/SiyuanLuo/projects/demultiplexing/o33530_KI_vcfs_imputed/imputed_regain_pool.vcf"
 # compress and index
 if [ ! -f "${input}.gz" ]; then
   ${container_htslib} bgzip $input

@@ -49,5 +49,5 @@ METHODS:
   demuxlet: False
   vireo: False
   souporcell: False
-  soupLadle_souporcell: False
-  soupLadle_vireo: False  
+  demuxafy_souporcell: False
+  demuxafy_vireo: False  

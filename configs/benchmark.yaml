@@ -7,9 +7,9 @@ REF_FASTA: ../../softwares/reference_data/hg38.fa
 imputed: 1
 VCF_FILE:
   imputed:
-    lean: o33530_KI_vcfs_imputed/imputed_lean_pool.vcf.gz
-    regain: o33530_KI_vcfs_imputed/imputed_regain_pool.vcf.gz
-    stable: o33530_KI_vcfs_imputed/imputed_stable_pool.vcf.gz
+    lean: o33530_KI_vcfs_imputed/imputed_lean_pool_alt.vcf.gz
+    regain: o33530_KI_vcfs_imputed/imputed_regain_pool_alt.vcf.gz
+    stable: o33530_KI_vcfs_imputed/imputed_stable_pool_alt.vcf.gz
   raw:
     lean: o33530_KI_vcfs/lean.vcf.gz
     regain: o33530_KI_vcfs/regain.vcf.gz
@@ -38,7 +38,7 @@ METHODS:
   demuxlet: True
   vireo: False
   souporcell: False
-  soupLadle_souporcell: False
-  soupLadle_vireo: False
+  demuxafy_souporcell: False
+  demuxafy_vireo: False
 
 tag_group: CB

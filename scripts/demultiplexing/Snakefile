@@ -1,8 +1,8 @@
 include: "demuxlet/Snakefile"
 # include: "vireo/Snakefile"
 include: "souporcell/Snakefile"
-include: "soupLadle_souporcell/Snakefile"
-include: "soupLadle_vireo/Snakefile"
+include: "demuxafy_souporcell/Snakefile"
+include: "demuxafy_vireo/Snakefile"
 
 rule demultiplexing:
     input:
@@ -12,6 +12,6 @@ rule demultiplexing:
         [rules.run_demuxlet.input] if config["METHODS"]["demuxlet"] else [],
         [rules.run_vireo.input] if config["METHODS"]["vireo"] else [],
         [rules.run_souporcell_gt.input] if config["METHODS"]["souporcell"] else [],
-        [rules.run_soupLadle_souporcell.input] if config["METHODS"]["soupLadle_souporcell"] else [],
-        [rules.run_soupLadle_vireo.input] if config["METHODS"]["soupLadle_vireo"] else []
+        [rules.run_demuxafy_souporcell.input] if config["METHODS"]["demuxafy_souporcell"] else [],
+        [rules.run_demuxafy_vireo.input] if config["METHODS"]["demuxafy_vireo"] else []
     message: "Demultiplexing done"

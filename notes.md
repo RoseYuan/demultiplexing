@@ -90,6 +90,7 @@ singularity pull docker://staphb/bcftools:1.21
 singularity pull docker://staphb/htslib:1.14
 singularity pull docker://kdgosik/demuxlet
 ```
+Also from [here](https://demultiplexing-doublet-detecting-docs.readthedocs.io/en/latest/Installation.html)
 
 # Execution
 ```
@@ -110,7 +111,7 @@ samtools sort -@ 10 -o $PUBLIC/SiyuanLuo/projects/demultiplexing/processed_data/
 ```
 
 ## Test souporcell
-singularity exec containers/souporcell_release.sif souporcell_pipeline.py -i o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/possorted_genome_bam.bam -b o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/filtered_feature_bc_matrix/barcodes.tsv.gz -f ../../softwares/reference_data/hg38.fa -t 12 -o benchmark_res/soupLadle_souporcell/imputed0/lean/k8 -k 8 2>&1 | tee logs/test_souporcell.2025.04.10.log
+singularity exec containers/souporcell_release.sif souporcell_pipeline.py -i o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/possorted_genome_bam.bam -b o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/filtered_feature_bc_matrix/barcodes.tsv.gz -f ../../softwares/reference_data/hg38.fa -t 12 -o benchmark_res/demuxafy_souporcell/imputed0/lean/k8 -k 8 2>&1 | tee logs/test_souporcell.2025.04.10.log
 
 ## cancel
 sbatch --time=4:00:00 --wrap="snakemake --profile profiles/slurm --unlock"
@@ -122,6 +123,13 @@ samtools view -s 0.05 <bam> | awk '{print $3}' | grep -v '*' | uniq
 bcftools view <_.vcf.gz> | awk '{print $1}' | uniq
 ```
 
+##Souporcell
+```
+singularity exec containers/Demuxafy.sif Assign_Indiv_by_Geno.R \
+        -r o33530_KI_vcfs/lean.vcf.gz \
+        -c benchmark_res/demuxafy_souporcell/imputed0/lean/k8/cluster_genotypes.vcf \
+        -o benchmark_res/demuxafy_souporcell/imputed0/lean/k8/ 2> logs/Demuxafy_lean.log
+```
 # Cell barcode tag in bam files
 souporcell/vartrix doesn't support different cell tags, remake bam with cell tag as CB.
 

@@ -149,22 +149,76 @@ p2 <- ggplot(demuxlet, aes(x = source, fill = type)) +
 p1 + p2
 ```
 
+# Souporcell
 ```{r}
+subfolders <- c("benchmark_res/demuxafy_souporcell/imputed0/lean/k8/")
+library(PCAtools)
+```
+
+```{r}
+res <- read.table(paste0(subfolders, "clusters.tsv"), header=TRUE, sep = '\t')
+log_lik_data <- res[, paste0("cluster", 0:7)]
+log_lik_scaled <- scale(log_lik_data)
+
+mat <- t(log_lik_scaled)
+metadata <- res[, c("status", "assignment")]
+colnames(mat) <- rownames(metadata)
+p <- pca(mat, metadata = metadata, removeVar = 0)
+myscreeplot(p)
+
+biplot(p, 
+       showLoadings = TRUE, 
+       colby = "status", 
+       lab = NULL, 
+       legendPosition = "right",
+       xlim = NULL, ylim=NULL)  +
+    scale_color_manual(values = palette("Polychrome 36")) 
 
 ```
 
 ```{r}
-
+table(res$status)
+tmp1 <- res %>% filter(status == "singlet") %>% select(barcode, assignment)
+tmp2 <- demuxlet_lean %>% filter(type=="SNG") %>% select(BARCODE, SNG.1ST)
+colnames(tmp1) <- c("barcode", "souporcell")
+colnames(tmp2) <- c("barcode", "demuxlet")
+tmp <- left_join(tmp2, tmp1, by = "barcode") %>% filter(!is.na(souporcell)) %>% filter(!is.na(demuxlet))
+aricode::ARI(tmp$souporcell, tmp$demuxlet)
 ```
 
+Following the discussion [here](https://github.com/wheaton5/souporcell/issues/241), use clusters_tmp.tsv for PCA analysis.
 ```{r}
+res <- read.table(paste0(subfolders, "clusters_tmp.tsv"), header=FALSE, sep = '\t')
+log_lik_data <- res[, paste0("V", 3:10)]
 
+mat <- t(log_lik_data)
+mat <- mat/colMeans(mat)
+metadata <- res[, c("V2", "V1")]
+colnames(mat) <- rownames(metadata)
+metadata$V2 <- factor(metadata$V2)
+p <- pca(mat, metadata = metadata, removeVar = 0)
+myscreeplot(p)
+
+biplot(p, 
+       showLoadings = TRUE, 
+       colby = "V2", 
+       lab = NULL, 
+       legendPosition = "right",
+       xlim = NULL, ylim=NULL)  +
+    scale_color_manual(values = palette("Polychrome 36")) 
+
+pairsplot(p, 
+          components=paste0("PC",1:4), 
+          colby = "V2", 
+          colkey = setNames(palette("Polychrome 36"), unique(metadata$V2)))
+
+pairsplot(p, 
+          components=paste0("PC",5:8), 
+          colby = "V2", 
+          colkey = setNames(palette("Polychrome 36"), unique(metadata$V2)))
 ```
 
-```{r}
-
-```
-
+# SoupLadle
 ```{r}
 
 ```

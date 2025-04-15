@@ -1,0 +1,61 @@
+imputed = int(config.get("imputed", 0))
+
+rule souporcell:
+    input:
+        bam=os.path.join(config['BAM_DIR'], "{group}.bam"),
+        bc=os.path.join(config['BAM_DIR'], "{group}_barcodes.tsv.gz"),
+        ref=config["REF_FASTA"]
+    output:
+        directory(os.path.join(config['OUT_DIR'],"demuxafy_souporcell","imputed{imputed}","{group}","k{num_clusters}"))
+    threads: 10
+    log:
+        "logs/demultiplexing/demuxafy_souporcell/imputed{imputed}/{group}/k{num_clusters}.log"
+    benchmark:
+        "benchmarks/demultiplexing/demuxafy_souporcell/imputed{imputed}/{group}/k{num_clusters}.txt"
+    resources:
+        tmpdir="/scratch/$USER"  # Faster than network storage
+    container:
+        "containers/souporcell_release.sif"
+    shell:
+        """
+        souporcell_pipeline.py \
+        -i {input.bam} \
+        -b {input.bc} -f {input.ref} \
+        -t {threads} -o {output} \
+        -k {wildcards.num_clusters} 2>&1 | tee {log}
+        """
+
+rule demuxafy_souporcell:
+    input:
+        ref_vcf=lambda wildcards: config["VCF_FILE"]["imputed"][wildcards.group] if imputed else config["VCF_FILE"]["raw"][wildcards.group],
+        inferred_vcf=os.path.join(config['OUT_DIR'], "demuxafy_souporcell", "imputed{imputed}", "{group}", "k{num_clusters}", "cluster_genotypes.vcf")
+    output:
+        directory(os.path.join(config['OUT_DIR'],"demuxafy_souporcell","imputed{imputed}","{group}","k{num_clusters}"))
+    log:
+        "logs/demultiplexing/demuxafy_souporcell/imputed{imputed}/{group}/k{num_clusters}_Demuxafy.log"
+    container:
+        "containers/Demuxafy.sif"
+    resources:
+        tmpdir="/scratch/$USER"
+    shell:
+        """
+        Assign_Indiv_by_Geno.R \
+        -r {input.ref_vcf} \
+        -c {input.inferred_vcf} \
+        -o {output} 2>&1 | tee {log} 
+        """
+
+rule run_demuxafy_souporcell:
+    input:
+        expand(
+            os.path.join(config['OUT_DIR'], "demuxafy_souporcell", "imputed{imputed}", "{group}", "k{num_clusters}"),
+            # Generate (group, num_clusters) pairs
+            zip,
+            # Repeat `imputed` for each combination
+            imputed=[imputed] * sum(len(v) for v in config["NUM_CLUSTERS"].values()),
+            # Expand groups (e.g., group1, group1, group2, group3)
+            group=[group for group in config["NUM_CLUSTERS"] for _ in config["NUM_CLUSTERS"][group]],
+            # Flatten num_clusters (e.g., 4,5,3,5)
+            num_clusters=[k for group in config["NUM_CLUSTERS"] for k in config["NUM_CLUSTERS"][group]],
+        )
+    message: "Running demuxafy (souporcell) completed"
