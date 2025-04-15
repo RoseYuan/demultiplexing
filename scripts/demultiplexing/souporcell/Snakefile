@@ -38,13 +38,9 @@ rule run_souporcell_gt:
     input:
         expand(
             os.path.join(config['OUT_DIR'], "souporcell_gt", "imputed{imputed}", "{group}", "k{num_clusters}"),
-            # Generate (group, num_clusters) pairs
             zip,
-            # Repeat `imputed` for each combination
             imputed=[imputed] * sum(len(v) for v in config["NUM_CLUSTERS"].values()),
-            # Expand groups (e.g., group1, group1, group2, group3)
             group=[group for group in config["NUM_CLUSTERS"] for _ in config["NUM_CLUSTERS"][group]],
-            # Flatten num_clusters (e.g., 4,5,3,5)
-            num_clusters=[k for group in config["NUM_CLUSTERS"] for k in config["NUM_CLUSTERS"][group]],
+            num_clusters=[k for group in config["NUM_CLUSTERS"] for k in config["NUM_CLUSTERS"][group]]
         )
     message: "Running Souporcell with known genotypes completed"
