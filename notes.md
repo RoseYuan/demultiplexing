@@ -123,13 +123,19 @@ samtools view -s 0.05 <bam> | awk '{print $3}' | grep -v '*' | uniq
 bcftools view <_.vcf.gz> | awk '{print $1}' | uniq
 ```
 
-##Souporcell
+## Souporcell
 ```
 singularity exec containers/Demuxafy.sif Assign_Indiv_by_Geno.R \
         -r o33530_KI_vcfs/lean.vcf.gz \
         -c benchmark_res/demuxafy_souporcell/imputed0/lean/k8/cluster_genotypes.vcf \
         -o benchmark_res/demuxafy_souporcell/imputed0/lean/k8/ 2> logs/Demuxafy_lean.log
 ```
+
+## Copy to Euler
+```
+sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="./scripts/copy_with_exclusions.sh $PUBLIC/SiyuanLuo/projects/demultiplexing $WORK/data/siluo/demultiplexing 2>&1 | tee logs/cp_to_euler.log"
+```
+
 # Cell barcode tag in bam files
 souporcell/vartrix doesn't support different cell tags, remake bam with cell tag as CB.
 

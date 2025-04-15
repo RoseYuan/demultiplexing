@@ -182,6 +182,10 @@ tmp1 <- res %>% filter(status == "singlet") %>% select(barcode, assignment)
 tmp2 <- demuxlet_lean %>% filter(type=="SNG") %>% select(BARCODE, SNG.1ST)
 colnames(tmp1) <- c("barcode", "souporcell")
 colnames(tmp2) <- c("barcode", "demuxlet")
+table(tmp1$souporcell)
+table(tmp2$demuxlet)
+```
+```{r}
 tmp <- left_join(tmp2, tmp1, by = "barcode") %>% filter(!is.na(souporcell)) %>% filter(!is.na(demuxlet))
 aricode::ARI(tmp$souporcell, tmp$demuxlet)
 ```
@@ -218,7 +222,7 @@ pairsplot(p,
           colkey = setNames(palette("Polychrome 36"), unique(metadata$V2)))
 ```
 
-# SoupLadle
+
 ```{r}
 
 ```
