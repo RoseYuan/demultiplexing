@@ -6,12 +6,12 @@ rule souporcell:
         bc=os.path.join(config['BAM_DIR'], "{group}_barcodes.tsv.gz"),
         ref=config["REF_FASTA"]
     output:
-        directory(os.path.join(config['OUT_DIR'],"demuxafy_souporcell","{group}","k{num_clusters}"))
+        directory(os.path.join(config['OUT_DIR'],"souporcell","{group}","k{num_clusters}"))
     threads: 10
     log:
-        "logs/demultiplexing/demuxafy_souporcell/{group}/k{num_clusters}.log"
+        "logs/demultiplexing/souporcell/{group}/k{num_clusters}.log"
     benchmark:
-        "benchmarks/demultiplexing/demuxafy_souporcell/{group}/k{num_clusters}.txt"
+        "benchmarks/demultiplexing/souporcell/{group}/k{num_clusters}.txt"
     resources:
         tmpdir="/scratch/$USER"  # Faster than network storage
     container:
@@ -28,7 +28,7 @@ rule souporcell:
 rule demuxafy_souporcell:
     input:
         ref_vcf=lambda wildcards: config["VCF_FILE"]["imputed"][wildcards.group] if imputed else config["VCF_FILE"]["raw"][wildcards.group],
-        inferred_vcf=os.path.join(config['OUT_DIR'], "demuxafy_souporcell", "imputed{imputed}", "{group}", "k{num_clusters}", "cluster_genotypes.vcf")
+        inferred_vcf=os.path.join(config['OUT_DIR'], "souporcell", "{group}", "k{num_clusters}")
     output:
         directory(os.path.join(config['OUT_DIR'],"demuxafy_souporcell","{group}","k{num_clusters}","imputed{imputed}"))
     log:
@@ -41,12 +41,18 @@ rule demuxafy_souporcell:
         """
         Assign_Indiv_by_Geno.R \
         -r {input.ref_vcf} \
-        -c {input.inferred_vcf} \
+        -c {input.inferred_vcf}/cluster_genotypes.vcf \
         -o {output} 2>&1 | tee {log} 
         """
 
 rule run_demuxafy_souporcell:
     input:
+        expand(
+            os.path.join(config['OUT_DIR'], "souporcell","{group}", "k{num_clusters}"),
+            zip,
+            group=[group for group in config["NUM_CLUSTERS"] for _ in config["NUM_CLUSTERS"][group]],
+            num_clusters=[k for group in config["NUM_CLUSTERS"] for k in config["NUM_CLUSTERS"][group]]
+        ),
         expand(
             os.path.join(config['OUT_DIR'], "demuxafy_souporcell","{group}", "k{num_clusters}", "imputed{imputed}"),
             zip,
