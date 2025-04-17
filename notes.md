@@ -96,12 +96,12 @@ Also from [here](https://demultiplexing-doublet-detecting-docs.readthedocs.io/en
 ```
 sbatch -c 10 --time=04:00:00 --mem-per-cpu=8092 --wrap="snakemake --jobs 10 --profile profiles/slurm"
 sbatch -c 10 --time=24:00:00 --mem-per-cpu=8092 --wrap="snakemake --jobs 10 --profile profiles/slurm" # 8G
-sbatch -c 10 --time=24:00:00 --mem-per-cpu=20480 --wrap="snakemake --jobs 10 --profile profiles/slurm" # 20G
+sbatch -c 24 --time=72:00:00 --mem-per-cpu=20480 --wrap="snakemake --jobs 10 --profile profiles/slurm" # 20G
 ```
 ## big memory
 ```
 sbatch -c 8 --time=24:00:00 --mem-per-cpu=102400 --wrap="snakemake --jobs 8 --profile profiles/slurm" # 100G
-sbatch -c 8 --time=24:00:00 --mem-per-cpu=40960 --wrap="snakemake --jobs 8 --profile profiles/slurm" # 40G
+sbatch -c 8 --time=72:00:00 --mem-per-cpu=40960 --wrap="snakemake --jobs 8 --profile profiles/slurm" # 40G
 ```
 ## Other test runs
 ```
@@ -111,7 +111,14 @@ samtools sort -@ 10 -o $PUBLIC/SiyuanLuo/projects/demultiplexing/processed_data/
 ```
 
 ## Test souporcell
+```
 singularity exec containers/souporcell_release.sif souporcell_pipeline.py -i o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/possorted_genome_bam.bam -b o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/filtered_feature_bc_matrix/barcodes.tsv.gz -f ../../softwares/reference_data/hg38.fa -t 12 -o benchmark_res/demuxafy_souporcell/imputed0/lean/k8 -k 8 2>&1 | tee logs/test_souporcell.2025.04.10.log
+
+singularity exec containers/Demuxafy.sif Assign_Indiv_by_Geno.R \
+        -r o33530_KI_vcfs/lean.vcf.gz \
+        -c benchmark_res/demuxafy_souporcell/imputed0/lean/k8/cluster_genotypes.vcf \
+        -o benchmark_res/demuxafy_souporcell/imputed0/lean/k8/ 2> logs/Demuxafy_lean.log
+```
 
 ## cancel
 sbatch --time=4:00:00 --wrap="snakemake --profile profiles/slurm --unlock"
@@ -123,17 +130,34 @@ samtools view -s 0.05 <bam> | awk '{print $3}' | grep -v '*' | uniq
 bcftools view <_.vcf.gz> | awk '{print $1}' | uniq
 ```
 
-## Souporcell
+## Test vireo
 ```
-singularity exec containers/Demuxafy.sif Assign_Indiv_by_Geno.R \
-        -r o33530_KI_vcfs/lean.vcf.gz \
-        -c benchmark_res/demuxafy_souporcell/imputed0/lean/k8/cluster_genotypes.vcf \
-        -o benchmark_res/demuxafy_souporcell/imputed0/lean/k8/ 2> logs/Demuxafy_lean.log
+singularity exec containers/Demuxafy.sif cellsnp_pileup.py \
+          -s o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/possorted_genome_bam.bam \
+          -b o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/filtered_feature_bc_matrix/barcodes.tsv.gz \
+          -O benchmark_res/demuxafy_vireo/imputed0/lean/k8 \
+          -R {input.vcf} \
+          -p {threads} \
+          --minMAF 0.1 \
+          --minCOUNT 10 \
+          --cellTAG CB \
+          --UMItag UB \
+          --gzip && \
+        vireo \
+          -c {output} \
+          -o {output} \
+          -p {threads} \
+          -N {wildcards.num_clusters} \
+          --callAmbientRNAs 2>&1 | tee {log}
 ```
 
 ## Copy to Euler
 ```
 sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="./scripts/copy_with_exclusions.sh $PUBLIC/SiyuanLuo/projects/demultiplexing $WORK/data/siluo/demultiplexing 2>&1 | tee logs/cp_to_euler.log"
+
+sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="bash ./scripts/cp_to_Euler.sh $PUBLIC/SiyuanLuo/projects/demultiplexing $WORK/data/siluo 2>&1 | tee logs/cp_to_euler_4.log"
+
+sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="bash ./scripts/cp_to_Euler.sh $PUBLIC/SiyuanLuo/projects/demultiplexing/benchmark_res/demuxafy_souporcell/imputed0/lean/k8/ $WORK/data/siluo/demultiplexing/benchmark_res/demuxafy_souporcell/imputed0/lean/k8 2>&1 | tee logs/cp_to_euler_5.log"
 ```
 
 # Cell barcode tag in bam files

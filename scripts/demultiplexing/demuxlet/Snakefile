@@ -65,10 +65,10 @@ rule run_demuxlet:
             os.path.join(config['OUT_DIR'], "separated_vcf","demuxlet","imputed{imputed}","{group}","res.best"),
             group=config["GROUP_DIR"].keys(),
             imputed=imputed
-        ),
-        expand(
-            os.path.join(config['OUT_DIR'], "merged_vcf","demuxlet","imputed{imputed}","{group}","res.best"),
-            group=config["GROUP_DIR"].keys(),
-            imputed=imputed
         )
+        # expand(
+        #     os.path.join(config['OUT_DIR'], "merged_vcf","demuxlet","imputed{imputed}","{group}","res.best"),
+        #     group=config["GROUP_DIR"].keys(),
+        #     imputed=imputed
+        # )
     message: "Running demuxlet completed"
