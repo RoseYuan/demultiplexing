@@ -6,29 +6,39 @@
 SOURCE_DIR="$1"
 DEST_DIR="$2"
 
-# Make sure both parameters are provided
-if [ -z "$SOURCE_DIR" ] || [ -z "$DEST_DIR" ]; then
-  echo "Usage: $0 /source/path /destination/path"
-  exit 1
-fi
+# # Make sure both parameters are provided
+# if [ -z "$SOURCE_DIR" ] || [ -z "$DEST_DIR" ]; then
+#   echo "Usage: $0 /source/path /destination/path"
+#   exit 1
+# fi
 
-# Define exclusions - modify these patterns as needed
-EXCLUDES=(
-  "demultiplexed_res/*"
-  "benchmark_res/*"
-  "benchmarks/*"
-  "logs/*"
-  "plink/"
-  "plots/"
-)
+# # Define exclusions - modify these patterns as needed
+# EXCLUDES=(
+#   "demultiplexed_res/*"
+#   "benchmark_res/*"
+#   "benchmarks/*"
+#   "logs/*"
+#   "plink/"
+#   "plots/"
+# )
 
-# Build the rsync exclude options
-EXCLUDE_PARAMS=()
-for pattern in "${EXCLUDES[@]}"; do
-  EXCLUDE_PARAMS+=(--exclude="$pattern")
-done
+# # Build the rsync exclude options
+# EXCLUDE_PARAMS=()
+# for pattern in "${EXCLUDES[@]}"; do
+#   EXCLUDE_PARAMS+=(--exclude="$pattern")
+# done
 
-# Perform the copy using rsync
-rsync -rlt --no-o --no-g "${EXCLUDE_PARAMS[@]}" "$SOURCE_DIR/" "$DEST_DIR/"
+# # Perform the copy using rsync
+# rsync -rlt --no-o --no-g "${EXCLUDE_PARAMS[@]}" "$SOURCE_DIR/" "$DEST_DIR/"
 
-echo "Copy completed from $SOURCE_DIR to $DEST_DIR with exclusions."
+# echo "Copy completed from $SOURCE_DIR to $DEST_DIR with exclusions."
+
+# find $SOURCE_DIR -type f -name "*.bam" -exec cp --parents {} $DEST_DIR \;
+# find $SOURCE_DIR -type f -name "*.bai" -exec cp --parents {} $DEST_DIR \;
+
+# rsync -avm --include='*/' --include='*.bam' --exclude='*' $SOURCE_DIR $DEST_DIR
+# rsync -avm --include='*/' --include='*.bai' --exclude='*' $SOURCE_DIR $DEST_DIR
+# rsync -avm --include='*/' --include='*.sh' --exclude='*' $SOURCE_DIR $DEST_DIR
+# rsync -avm --include='*/' --include='*barcodes.tsv' --exclude='*' $SOURCE_DIR $DEST_DIR
+# rsync -avm --include='*/' --include='*barcodes.tsv.gz' --exclude='*' $SOURCE_DIR $DEST_DIR
+rsync -avm $SOURCE_DIR $DEST_DIR

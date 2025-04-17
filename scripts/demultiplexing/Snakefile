@@ -10,7 +10,7 @@ rule demultiplexing:
         # rules.run_soupladle.input,
         # rules.run_vireo.input
         [rules.run_demuxlet.input] if config["METHODS"]["demuxlet"] else [],
-        [rules.run_vireo.input] if config["METHODS"]["vireo"] else [],
+        [rules.run_vireo_gt.input] if config["METHODS"]["vireo"] else [],
         [rules.run_souporcell_gt.input] if config["METHODS"]["souporcell"] else [],
         [rules.run_demuxafy_souporcell.input] if config["METHODS"]["demuxafy_souporcell"] else [],
         [rules.run_demuxafy_vireo.input] if config["METHODS"]["demuxafy_vireo"] else []

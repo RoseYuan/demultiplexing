@@ -1,27 +1,51 @@
 imputed = int(config.get("imputed", 0))
 
-rule vireo:
+rule vireo_gt:
     input:
         bam=os.path.join(config['BAM_DIR'], "{group}.bam"),
         bc=os.path.join(config['BAM_DIR'], "{group}.barcodes.tsv.gz"),
-        ref=config["REF_FASTA"]
+        vcf=lambda wildcards: config["VCF_FILE"]["imputed"][wildcards.group] if imputed else config["VCF_FILE"]["raw"][wildcards.group]
     output:
-        directory(os.path.join(config['OUT_DIR'], "vireo", "{group}"))
-    params:
-        cmd=f"conda run --no-capture-output -n vireo",
-        num_threads=10
+        directory(os.path.join(config['OUT_DIR'], "vireo_gt","imputed{imputed}","{group}","k{num_clusters}"))
+    threads: 10
+    log:
+        "logs/demultiplexing/vireo_gt/imputed{imputed}/{group}/k{num_clusters}.log"
     benchmark:
-        "benchmarks/vireo_{group}_imputed{imputed}.txt"
+        "benchmarks/demultiplexing/vireo_gt/imputed{imputed}/{group}/k{num_clusters}.txt"
+    resources:
+        tmpdir="/scratch/$USER" 
+    container:
+        "containers/Demuxafy.sif"
     shell:
         """
-        ls
+        cellsnp_pileup.py \
+          -s {input.bam} \
+          -b {input.bc} \
+          -O {output} \
+          -R {input.vcf} \
+          -p {threads} \
+          --minMAF 0.1 \
+          --minCOUNT 10 \
+          --cellTAG CB \
+          --UMItag UB \
+          --gzip && \
+        vireo \
+          -c {output} \
+          -d {input.vcf} \
+          -o {output} \
+          -p {threads} \
+          -N {wildcards.num_clusters} \
+          --callAmbientRNAs --forceLearnGT 2>&1 | tee {log}
         """
 
-rule run_vireo:
+rule run_vireo_gt:
     input:
         expand(
-            os.path.join(config['OUT_DIR'], "vireo", "{group}"),
-            group=config["NUM_CLUSTERS"].keys(),
-            num_clusters=lambda wildcards: config["NUM_CLUSTERS"][wildcards.group]
+            os.path.join(config['OUT_DIR'], "vireo_gt", "imputed{imputed}", "{group}", "k{num_clusters}"),
+            zip,
+            imputed=[imputed] * sum(len(v) for v in config["NUM_CLUSTERS"].values()),
+            group=[group for group in config["NUM_CLUSTERS"] for _ in config["NUM_CLUSTERS"][group]],
+            num_clusters=[k for group in config["NUM_CLUSTERS"] for k in config["NUM_CLUSTERS"][group]]
         )
-    message: "Running Vireo completed"
+    message: "Running Vireo with known genotypes completed"
+
