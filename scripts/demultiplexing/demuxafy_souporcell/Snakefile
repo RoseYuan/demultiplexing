@@ -6,12 +6,12 @@ rule souporcell:
         bc=os.path.join(config['BAM_DIR'], "{group}_barcodes.tsv.gz"),
         ref=config["REF_FASTA"]
     output:
-        directory(os.path.join(config['OUT_DIR'],"demuxafy_souporcell","imputed{imputed}","{group}","k{num_clusters}"))
+        directory(os.path.join(config['OUT_DIR'],"demuxafy_souporcell","{group}","k{num_clusters}"))
     threads: 10
     log:
-        "logs/demultiplexing/demuxafy_souporcell/imputed{imputed}/{group}/k{num_clusters}.log"
+        "logs/demultiplexing/demuxafy_souporcell/{group}/k{num_clusters}.log"
     benchmark:
-        "benchmarks/demultiplexing/demuxafy_souporcell/imputed{imputed}/{group}/k{num_clusters}.txt"
+        "benchmarks/demultiplexing/demuxafy_souporcell/{group}/k{num_clusters}.txt"
     resources:
         tmpdir="/scratch/$USER"  # Faster than network storage
     container:
@@ -30,7 +30,7 @@ rule demuxafy_souporcell:
         ref_vcf=lambda wildcards: config["VCF_FILE"]["imputed"][wildcards.group] if imputed else config["VCF_FILE"]["raw"][wildcards.group],
         inferred_vcf=os.path.join(config['OUT_DIR'], "demuxafy_souporcell", "imputed{imputed}", "{group}", "k{num_clusters}", "cluster_genotypes.vcf")
     output:
-        directory(os.path.join(config['OUT_DIR'],"demuxafy_souporcell","imputed{imputed}","{group}","k{num_clusters}"))
+        directory(os.path.join(config['OUT_DIR'],"demuxafy_souporcell","{group}","k{num_clusters}","imputed{imputed}"))
     log:
         "logs/demultiplexing/demuxafy_souporcell/imputed{imputed}/{group}/k{num_clusters}_Demuxafy.log"
     container:
@@ -48,7 +48,7 @@ rule demuxafy_souporcell:
 rule run_demuxafy_souporcell:
     input:
         expand(
-            os.path.join(config['OUT_DIR'], "demuxafy_souporcell", "imputed{imputed}", "{group}", "k{num_clusters}"),
+            os.path.join(config['OUT_DIR'], "demuxafy_souporcell","{group}", "k{num_clusters}", "imputed{imputed}"),
             zip,
             imputed=[imputed] * sum(len(v) for v in config["NUM_CLUSTERS"].values()),
             group=[group for group in config["NUM_CLUSTERS"] for _ in config["NUM_CLUSTERS"][group]],
