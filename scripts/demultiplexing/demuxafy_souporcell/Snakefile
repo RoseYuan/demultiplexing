@@ -6,7 +6,7 @@ rule souporcell:
         bc=os.path.join(config['BAM_DIR'], "{group}_barcodes.tsv.gz"),
         ref=config["REF_FASTA"]
     output:
-        directory(os.path.join(config['OUT_DIR'],"souporcell","{group}","k{num_clusters}"))
+        vcf=os.path.join(config['OUT_DIR'],"souporcell","{group}","k{num_clusters}","cluster_genotypes.vcf")
     threads: 10
     log:
         "logs/demultiplexing/souporcell/{group}/k{num_clusters}.log"
@@ -21,16 +21,16 @@ rule souporcell:
         souporcell_pipeline.py \
         -i {input.bam} \
         -b {input.bc} -f {input.ref} \
-        -t {threads} -o {output} \
+        -t {threads} -o $(dirname {output.vcf}) \
         -k {wildcards.num_clusters} 2>&1 | tee {log}
         """
 
 rule demuxafy_souporcell:
     input:
         ref_vcf=lambda wildcards: config["VCF_FILE"]["imputed"][wildcards.group] if imputed else config["VCF_FILE"]["raw"][wildcards.group],
-        inferred_vcf=os.path.join(config['OUT_DIR'], "souporcell", "{group}", "k{num_clusters}")
+        inferred_vcf=os.path.join(config['OUT_DIR'], "souporcell", "{group}", "k{num_clusters}", "cluster_genotypes.vcf")
     output:
-        directory(os.path.join(config['OUT_DIR'],"demuxafy_souporcell","{group}","k{num_clusters}","imputed{imputed}"))
+        os.path.join(config['OUT_DIR'],"demuxafy_souporcell","{group}","k{num_clusters}","imputed{imputed}","Genotype_ID_key.txt")
     log:
         "logs/demultiplexing/demuxafy_souporcell/imputed{imputed}/{group}/k{num_clusters}_Demuxafy.log"
     container:
@@ -41,20 +41,20 @@ rule demuxafy_souporcell:
         """
         Assign_Indiv_by_Geno.R \
         -r {input.ref_vcf} \
-        -c {input.inferred_vcf}/cluster_genotypes.vcf \
+        -c {input.inferred_vcf} \
         -o {output} 2>&1 | tee {log} 
         """
 
 rule run_demuxafy_souporcell:
     input:
         expand(
-            os.path.join(config['OUT_DIR'], "souporcell","{group}", "k{num_clusters}"),
+            os.path.join(config['OUT_DIR'], "souporcell","{group}", "k{num_clusters}","cluster_genotypes.vcf"),
             zip,
             group=[group for group in config["NUM_CLUSTERS"] for _ in config["NUM_CLUSTERS"][group]],
             num_clusters=[k for group in config["NUM_CLUSTERS"] for k in config["NUM_CLUSTERS"][group]]
         ),
         expand(
-            os.path.join(config['OUT_DIR'], "demuxafy_souporcell","{group}", "k{num_clusters}", "imputed{imputed}"),
+            os.path.join(config['OUT_DIR'], "demuxafy_souporcell","{group}", "k{num_clusters}", "imputed{imputed}","Genotype_ID_key.txt"),
             zip,
             imputed=[imputed] * sum(len(v) for v in config["NUM_CLUSTERS"].values()),
             group=[group for group in config["NUM_CLUSTERS"] for _ in config["NUM_CLUSTERS"][group]],
