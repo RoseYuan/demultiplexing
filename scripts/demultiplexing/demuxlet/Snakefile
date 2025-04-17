@@ -16,12 +16,25 @@ rule demuxlet:
     resources:
         tmpdir="/scratch/$USER"  # Faster than network storage
     container:
-        "containers/demuxlet_latest.sif"
+        "containers/Demuxafy.sif"
     shell:
         """
-        demuxlet --sam {input.bam} --vcf {input.vcf} --field GT --tag-group {tag_group} \
-        --group-list {input.bc} --out $(dirname {output.best})/res --alpha 0 --alpha 0.1 \
-        --alpha 0.2 --alpha 0.3 --alpha 0.4 --alpha 0.5 2>&1 | tee {log}
+        popscle dsc-pileup \
+        --sam {input.bam} \
+        --vcf {input.vcf} \
+        --group-list {input.bc} \
+        --tag-group {tag_group}\
+        --out $(dirname {output.best})/pileup && \
+        popscle demuxlet \
+        --plp $(dirname {output.best})/pileup \
+        --vcf {input.vcf} \
+        --field GT \
+        --group-list {input.bc} \
+        --tag-group {tag_group} \
+        --geno-error-coeff 1.0 \
+        --geno-error-offset 0.05 \
+        --out $(dirname {output.best})/res \
+        --r2-info INFO 2>&1 | tee {log}
         """
 
 rule demuxlet_mergedvcf:
