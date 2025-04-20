@@ -28,13 +28,14 @@ rule vireo_gt:
           --minCOUNT 10 \
           --cellTAG CB \
           --UMItag UB \
-          --gzip && \
+          --gzip True && \
         vireo \
           -c {output} \
           -d {input.vcf} \
           -o {output} \
           -p {threads} \
           -N {wildcards.num_clusters} \
+          -t GT \
           --callAmbientRNAs --forceLearnGT 2>&1 | tee {log}
         """
 

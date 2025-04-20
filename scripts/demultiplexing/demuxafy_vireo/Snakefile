@@ -3,15 +3,15 @@ imputed = int(config.get("imputed", 0))
 rule vireo:
     input:
         bam=os.path.join(config['BAM_DIR'], "{group}.bam"),
-        bc=os.path.join(config['BAM_DIR'], "{group}.barcodes.tsv.gz"),
+        bc=os.path.join(config['BAM_DIR'], "{group}_barcodes.tsv.gz"),
         pop_vcf=config['POP_VCF']
     output:
-        directory(os.path.join(config['OUT_DIR'], "vireo","{group}","k{num_clusters}"))
+        directory(os.path.join(config['OUT_DIR'], "demuxafy_vireo","{group}","k{num_clusters}"))
     threads: 10
     log:
-        "logs/demultiplexing/vireo/{group}/k{num_clusters}.log"
+        "logs/demultiplexing/demuxafy_vireo/{group}/k{num_clusters}.log"
     benchmark:
-        "benchmarks/demultiplexing/vireo/{group}/k{num_clusters}.txt"
+        "benchmarks/demultiplexing/demuxafy_vireo/{group}/k{num_clusters}.txt"
     resources:
         tmpdir="/scratch/$USER" 
     container:
@@ -28,12 +28,13 @@ rule vireo:
           --minCOUNT 10 \
           --cellTAG CB \
           --UMItag UB \
-          --gzip && \
+          --gzip True && \
         vireo \
           -c {output} \
           -o {output} \
           -p {threads} \
           -N {wildcards.num_clusters} \
+          -t GT \
           --callAmbientRNAs 2>&1 | tee {log}
         """
 
