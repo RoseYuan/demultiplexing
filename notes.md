@@ -148,16 +148,22 @@ singularity exec containers/Demuxafy.sif cellsnp_pileup.py \
         singularity exec containers/Demuxafy.sif vireo \
           -c benchmark_res/demuxafy_vireo/regain/k4 \
           -o benchmark_res/demuxafy_vireo/regain/k4 \
-          -p 10 \
+          -p 6 \
           -N 4 \
           --callAmbientRNAs 2>&1 | tee logs/demultiplexing/demuxafy_vireo/regain/k4.log
+
+singularity exec containers/Demuxafy.sif Assign_Indiv_by_Geno.R \
+        -r o33530_KI_vcfs/regain.vcf.gz \
+        -c benchmark_res/demuxafy_vireo/regain/k4/GT_donors.vireo.vcf.gz \
+        -o benchmark_res/demuxafy_vireo/regain/k4/imputed0/Genotype_ID_key.txt 2>&1 | tee logs/demultiplexing/demuxafy_vireo/imputed0/regain/k4_Demuxafy.log
+
 
 singularity exec containers/Demuxafy.sif cellsnp_pileup.py \
           -s processed_data/processed_bams/regain.bam \
           -b processed_data/processed_bams/regain_barcodes.tsv.gz \
           -O benchmark_res/vireo_gt/imputed0/regain/k4 \
           -R o33530_KI_vcfs/regain.vcf.gz \
-          -p 10 \
+          -p 6 \
           --minMAF 0.1 \
           --minCOUNT 10 \
           --cellTAG CB \
@@ -169,6 +175,7 @@ singularity exec containers/Demuxafy.sif cellsnp_pileup.py \
           -o benchmark_res/vireo_gt/imputed0/regain/k4 \
           -p 10 \
           -N 4 \
+          -t GT \
           --callAmbientRNAs --forceLearnGT 2>&1 | tee logs/demultiplexing/vireo_gt/imputed0/regain/k4.log
 ```
 
@@ -179,6 +186,12 @@ sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="./scripts/copy_with_exclu
 sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="bash ./scripts/cp_to_Euler.sh $PUBLIC/SiyuanLuo/projects/demultiplexing $WORK/data/siluo 2>&1 | tee logs/cp_to_euler_4.log"
 
 sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="bash ./scripts/cp_to_Euler.sh $PUBLIC/SiyuanLuo/projects/demultiplexing/benchmark_res/demuxafy_souporcell/imputed0/lean/k8/ $WORK/data/siluo/demultiplexing/benchmark_res/demuxafy_souporcell/imputed0/lean/k8 2>&1 | tee logs/cp_to_euler_5.log"
+
+cp -r $PUBLIC/SiyuanLuo/projects/demultiplexing/benchmark_res/vireo_gt/ $WORK/data/siluo/demultiplexing/benchmark_res/
+
+cp -r $PUBLIC/SiyuanLuo/projects/demultiplexing/benchmark_res/vireo/ $WORK/data/siluo/demultiplexing/benchmark_res/
+
+cp -r $PUBLIC/SiyuanLuo/projects/demultiplexing/benchmark_res/demuxafy_vireo/ $WORK/data/siluo/demultiplexing/benchmark_res/
 ```
 
 ## change vcf genome chromosome notion

@@ -6,12 +6,12 @@ rule vireo:
         bc=os.path.join(config['BAM_DIR'], "{group}_barcodes.tsv.gz"),
         pop_vcf=config['POP_VCF']
     output:
-        directory(os.path.join(config['OUT_DIR'], "demuxafy_vireo","{group}","k{num_clusters}"))
+        directory(os.path.join(config['OUT_DIR'], "vireo","{group}","k{num_clusters}", "GT_donors.vireo.vcf.gz"))
     threads: 10
     log:
-        "logs/demultiplexing/demuxafy_vireo/{group}/k{num_clusters}.log"
+        "logs/demultiplexing/vireo/{group}/k{num_clusters}.log"
     benchmark:
-        "benchmarks/demultiplexing/demuxafy_vireo/{group}/k{num_clusters}.txt"
+        "benchmarks/demultiplexing/vireo/{group}/k{num_clusters}.txt"
     resources:
         tmpdir="/scratch/$USER" 
     container:
@@ -21,7 +21,7 @@ rule vireo:
         cellsnp_pileup.py \
           -s {input.bam} \
           -b {input.bc} \
-          -O {output} \
+          -O $(dirname {output}) \
           -R {input.pop_vcf} \
           -p {threads} \
           --minMAF 0.1 \
@@ -30,41 +30,47 @@ rule vireo:
           --UMItag UB \
           --gzip True && \
         vireo \
-          -c {output} \
-          -o {output} \
+          -c $(dirname {output}) \
+          -o $(dirname {output}) \
           -p {threads} \
           -N {wildcards.num_clusters} \
-          -t GT \
           --callAmbientRNAs 2>&1 | tee {log}
         """
 
-# rule demuxafy_vireo:
-#     input:
-#         ref_vcf=lambda wildcards: config["VCF_FILE"]["imputed"][wildcards.group] if imputed else config["VCF_FILE"]["raw"][wildcards.group],
-#         inferred_vcf=os.path.join(config['OUT_DIR'], "demuxafy_vireo", "imputed{imputed}", "{group}", "k{num_clusters}", "cluster_genotypes.vcf")
-#     output:
-#         directory(os.path.join(config['OUT_DIR'],"demuxafy_vireo","imputed{imputed}","{group}","k{num_clusters}"))
-#     log:
-#         "logs/demultiplexing/demuxafy_vireo/imputed{imputed}/{group}/k{num_clusters}_Demuxafy.log"
-#     container:
-#         "containers/Demuxafy.sif"
-#     resources:
-#         tmpdir="/scratch/$USER"
-#     shell:
-#         """
-#         Assign_Indiv_by_Geno.R \
-#         -r {input.ref_vcf} \
-#         -c {input.inferred_vcf} \
-#         -o {output} 2>&1 | tee {log} 
+rule demuxafy_vireo:
+    input:
+        ref_vcf=lambda wildcards: config["VCF_FILE"]["imputed"][wildcards.group] if imputed else config["VCF_FILE"]["raw"][wildcards.group],
+        inferred_vcf=os.path.join(config['OUT_DIR'], "vireo", "{group}", "k{num_clusters}", "GT_donors.vireo.vcf.gz")
+    output:
+        directory(os.path.join(config['OUT_DIR'],"demuxafy_vireo","{group}","k{num_clusters}","imputed{imputed}", "Genotype_ID_key.txt"))
+    log:
+        "logs/demultiplexing/demuxafy_vireo/imputed{imputed}/{group}/k{num_clusters}_Demuxafy.log"
+    container:
+        "containers/Demuxafy.sif"
+    resources:
+        tmpdir="/scratch/$USER"
+    shell:
+        """
+        Assign_Indiv_by_Geno.R \
+        -r {input.ref_vcf} \
+        -c {input.inferred_vcf} \
+        -o $(dirname {output}) 2>&1 | tee {log} 
 #         """
 
 rule run_demuxafy_vireo:
     input:
         expand(
-            os.path.join(config['OUT_DIR'], "demuxafy_vireo", "{group}", "k{num_clusters}"),
+            os.path.join(config['OUT_DIR'], "vireo", "{group}", "k{num_clusters}","GT_donors.vireo.vcf.gz"),
+            zip,
+            group=[group for group in config["NUM_CLUSTERS"] for _ in config["NUM_CLUSTERS"][group]],
+            num_clusters=[k for group in config["NUM_CLUSTERS"] for k in config["NUM_CLUSTERS"][group]]
+        ),
+        expand(
+            os.path.join(config['OUT_DIR'], "demuxafy_vireo","{group}", "k{num_clusters}", "imputed{imputed}","Genotype_ID_key.txt"),
             zip,
             imputed=[imputed] * sum(len(v) for v in config["NUM_CLUSTERS"].values()),
             group=[group for group in config["NUM_CLUSTERS"] for _ in config["NUM_CLUSTERS"][group]],
             num_clusters=[k for group in config["NUM_CLUSTERS"] for k in config["NUM_CLUSTERS"][group]]
         )
+
     message: "Running demuxafy (vireo) completed"

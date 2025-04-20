@@ -3,7 +3,7 @@ imputed = int(config.get("imputed", 0))
 rule vireo_gt:
     input:
         bam=os.path.join(config['BAM_DIR'], "{group}.bam"),
-        bc=os.path.join(config['BAM_DIR'], "{group}.barcodes.tsv.gz"),
+        bc=os.path.join(config['BAM_DIR'], "{group}_barcodes.tsv.gz"),
         vcf=lambda wildcards: config["VCF_FILE"]["imputed"][wildcards.group] if imputed else config["VCF_FILE"]["raw"][wildcards.group]
     output:
         directory(os.path.join(config['OUT_DIR'], "vireo_gt","imputed{imputed}","{group}","k{num_clusters}"))
