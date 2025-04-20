@@ -42,7 +42,7 @@ rule demuxafy_souporcell:
         Assign_Indiv_by_Geno.R \
         -r {input.ref_vcf} \
         -c {input.inferred_vcf} \
-        -o {output} 2>&1 | tee {log} 
+        -o $(dirname {output}) 2>&1 | tee {log} 
         """
 
 rule run_demuxafy_souporcell:
