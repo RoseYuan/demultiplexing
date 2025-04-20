@@ -114,6 +114,8 @@ samtools sort -@ 10 -o $PUBLIC/SiyuanLuo/projects/demultiplexing/processed_data/
 ```
 singularity exec containers/souporcell_release.sif souporcell_pipeline.py -i o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/possorted_genome_bam.bam -b o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/filtered_feature_bc_matrix/barcodes.tsv.gz -f ../../softwares/reference_data/hg38.fa -t 12 -o benchmark_res/demuxafy_souporcell/imputed0/lean/k8 -k 8 2>&1 | tee logs/test_souporcell.2025.04.10.log
 
+singularity exec containers/souporcell_release.sif souporcell_pipeline.py -i processed_data/processed_bams/lean.bam -b processed_data/processed_bams/lean_barcodes.tsv.gz -f ../../softwares/reference_data/hg38.fa -t 8 -o benchmark_res/souporcell/regain/k10 -k 10 2>&1 | tee logs/demultiplexing/souporcell/regain/k10.log
+
 singularity exec containers/Demuxafy.sif Assign_Indiv_by_Geno.R \
         -r o33530_KI_vcfs/lean.vcf.gz \
         -c benchmark_res/demuxafy_souporcell/imputed0/lean/k8/cluster_genotypes.vcf \
@@ -133,22 +135,41 @@ bcftools view <_.vcf.gz> | awk '{print $1}' | uniq
 ## Test vireo
 ```
 singularity exec containers/Demuxafy.sif cellsnp_pileup.py \
-          -s o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/possorted_genome_bam.bam \
-          -b o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/filtered_feature_bc_matrix/barcodes.tsv.gz \
-          -O benchmark_res/demuxafy_vireo/imputed0/lean/k8 \
-          -R {input.vcf} \
-          -p {threads} \
+          -s processed_data/processed_bams/regain.bam \
+          -b processed_data/processed_bams/regain_barcodes.tsv.gz \
+          -O benchmark_res/demuxafy_vireo/regain/k4 \
+          -R ../../softwares/reference_data/genome1K.phase3.SNP_AF5e2.chr1toX.withchr.hg38.vcf.gz \
+          -p 10 \
           --minMAF 0.1 \
           --minCOUNT 10 \
           --cellTAG CB \
           --UMItag UB \
-          --gzip && \
-        vireo \
-          -c {output} \
-          -o {output} \
-          -p {threads} \
-          -N {wildcards.num_clusters} \
-          --callAmbientRNAs 2>&1 | tee {log}
+          --gzip True && \
+        singularity exec containers/Demuxafy.sif vireo \
+          -c benchmark_res/demuxafy_vireo/regain/k4 \
+          -o benchmark_res/demuxafy_vireo/regain/k4 \
+          -p 10 \
+          -N 4 \
+          --callAmbientRNAs 2>&1 | tee logs/demultiplexing/demuxafy_vireo/regain/k4.log
+
+singularity exec containers/Demuxafy.sif cellsnp_pileup.py \
+          -s processed_data/processed_bams/regain.bam \
+          -b processed_data/processed_bams/regain_barcodes.tsv.gz \
+          -O benchmark_res/vireo_gt/imputed0/regain/k4 \
+          -R o33530_KI_vcfs/regain.vcf.gz \
+          -p 10 \
+          --minMAF 0.1 \
+          --minCOUNT 10 \
+          --cellTAG CB \
+          --UMItag UB \
+          --gzip True && \
+        singularity exec containers/Demuxafy.sif vireo \
+          -c benchmark_res/vireo_gt/imputed0/regain/k4 \
+          -d o33530_KI_vcfs/regain.vcf.gz \
+          -o benchmark_res/vireo_gt/imputed0/regain/k4 \
+          -p 10 \
+          -N 4 \
+          --callAmbientRNAs --forceLearnGT 2>&1 | tee logs/demultiplexing/vireo_gt/imputed0/regain/k4.log
 ```
 
 ## Copy to Euler
@@ -158,6 +179,11 @@ sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="./scripts/copy_with_exclu
 sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="bash ./scripts/cp_to_Euler.sh $PUBLIC/SiyuanLuo/projects/demultiplexing $WORK/data/siluo 2>&1 | tee logs/cp_to_euler_4.log"
 
 sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="bash ./scripts/cp_to_Euler.sh $PUBLIC/SiyuanLuo/projects/demultiplexing/benchmark_res/demuxafy_souporcell/imputed0/lean/k8/ $WORK/data/siluo/demultiplexing/benchmark_res/demuxafy_souporcell/imputed0/lean/k8 2>&1 | tee logs/cp_to_euler_5.log"
+```
+
+## change vcf genome chromosome notion
+```
+bcftools annotate --rename-chrs map.txt -O z -o ../../softwares/reference_data/genome1K.phase3.SNP_AF5e2.chr1toX.withchr.hg38.vcf.gz ../../softwares/reference_data/genome1K.phase3.SNP_AF5e2.chr1toX.hg38.vcf.gz
 ```
 
 # Cell barcode tag in bam files

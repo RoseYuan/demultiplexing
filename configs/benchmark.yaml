@@ -2,7 +2,7 @@
 BAM_DIR: processed_data/processed_bams/
 OUT_DIR: benchmark_res/
 REF_FASTA: ../../softwares/reference_data/hg38.fa
-POP_VCF: ../../softwares/reference_data/genome1K.phase3.SNP_AF5e2.chr1toX.hg38.vcf.gz
+POP_VCF: ../../softwares/reference_data/genome1K.phase3.SNP_AF5e2.chr1toX.withchr.hg38.vcf.gz
 # VCF files
 imputed: 1
 VCF_FILE:
