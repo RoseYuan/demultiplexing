@@ -35,10 +35,10 @@ NUM_CLUSTERS:
 
 # Methods to use
 METHODS:
-  demuxlet: True
+  demuxlet: False
   vireo: False
   souporcell: False
   demuxafy_souporcell: False
-  demuxafy_vireo: False
+  demuxafy_vireo: True
 
 tag_group: CB

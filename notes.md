@@ -118,8 +118,47 @@ singularity exec containers/souporcell_release.sif souporcell_pipeline.py -i pro
 
 singularity exec containers/Demuxafy.sif Assign_Indiv_by_Geno.R \
         -r o33530_KI_vcfs/lean.vcf.gz \
-        -c benchmark_res/demuxafy_souporcell/imputed0/lean/k8/cluster_genotypes.vcf \
-        -o benchmark_res/demuxafy_souporcell/imputed0/lean/k8/ 2> logs/Demuxafy_lean.log
+        -c benchmark_res/souporcell/lean/k10/cluster_genotypes.vcf \
+        -o benchmark_res/demuxafy_souporcell/imputed0/lean/k10/ 2> logs/demultiplexing/demuxafy_souporcell/imputed0/lean/k10_Demuxafy.log
+
+singularity exec containers/souporcell_release.sif souporcell_pipeline.py -i processed_data/processed_bams/regain.bam -b processed_data/processed_bams/regain_barcodes.tsv.gz -f ../../softwares/reference_data/hg38.fa -t 10 -o benchmark_res/souporcell/regain/k4 -k 4 2>&1 | tee logs/demultiplexing/souporcell/regain/k4.log
+
+singularity exec containers/Demuxafy.sif Assign_Indiv_by_Geno.R \
+        -r o33530_KI_vcfs/regain.vcf.gz \
+        -c benchmark_res/souporcell/regain/k4/cluster_genotypes.vcf \
+        -o benchmark_res/demuxafy_souporcell/imputed0/regain/k4/ 2> logs/demultiplexing/demuxafy_souporcell/imputed0/regain/k4_Demuxafy.log
+
+singularity exec containers/souporcell_release.sif souporcell_pipeline.py -i processed_data/processed_bams/stable.bam -b processed_data/processed_bams/stable_barcodes.tsv.gz -f ../../softwares/reference_data/hg38.fa -t 10 -o benchmark_res/souporcell/stable/k4 -k 4 2>&1 | tee logs/demultiplexing/souporcell/stable/k4.log
+
+singularity exec containers/Demuxafy.sif Assign_Indiv_by_Geno.R \
+        -r o33530_KI_vcfs/stable.vcf.gz \
+        -c benchmark_res/souporcell/stable/k4/cluster_genotypes.vcf \
+        -o benchmark_res/demuxafy_souporcell/imputed0/stable/k4/ 2> logs/demultiplexing/demuxafy_souporcell/imputed0/stable/k4_Demuxafy.log
+```
+
+## Test souporcell_gt
+```
+zcat o33530_KI_vcfs/stable.vcf.gz > tmp.vcf
+bcftools query -l tmp.vcf | tr '\n' ' '
+
+sbatch -c 10 --time=24:00:00 --mem-per-cpu=8092 --wrap="singularity exec -B /scratch containers/souporcell_release.sif souporcell_pipeline.py         -i processed_data/processed_bams/stable.bam         -b processed_data/processed_bams/stable_barcodes.tsv.gz -f reference_data/hg38.fa         -t 10 -o benchmark_res/souporcell_gt/imputed0/stable/k4         --known_genotypes tmp.vcf         --known_genotypes_sample_names 1_6791 2_6765 5_6350 8_6753 -k 4 2>&1 | tee logs/demultiplexing/souporcell_gt/imputed0/stable/k4.log"
+
+sbatch -c 10 --time=24:00:00 --mem-per-cpu=8092 --wrap="\
+singularity exec -B /scratch \
+    --env CC=/usr/bin/gcc --env CXX=/usr/bin/g++ \
+    containers/souporcell_release.sif \
+    souporcell_pipeline.py \
+        -i processed_data/processed_bams/stable.bam \
+        -b processed_data/processed_bams/stable_barcodes.tsv.gz \
+        -f reference_data/hg38.fa \
+        -t 10 \
+        -o benchmark_res/souporcell_gt/imputed0/stable/k4 \
+        --known_genotypes tmp.vcf \
+        --known_genotypes_sample_names 1_6791 2_6765 5_6350 8_6753 \
+        -k 4 2>&1 | tee logs/demultiplexing/souporcell_gt/imputed0/stable/k4.log"
+
+
+sbatch -c 10 --time=24:00:00 --mem-per-cpu=8092 --wrap="snakemake --jobs 10 --profile profiles/slurm --use-singularity --singularity-args '--env CC=/usr/bin/gcc --env CXX=/usr/bin/g++'"
 ```
 
 ## cancel
