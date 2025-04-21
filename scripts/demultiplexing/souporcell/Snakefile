@@ -19,7 +19,7 @@ rule souporcell_gt:
         "containers/souporcell_release.sif"
     shell:
         """
-        tmp_vcf=$(mktemp {resources.tmpdir}/decompressed.vcf) 
+        tmp_vcf=$(mktemp {resources.tmpdir}/decompressed.vcf.XXXXXXX) 
         zcat {input.vcf} > $tmp_vcf
 
         sample_names=$(bcftools query -l $tmp_vcf | tr '\n' ' ')
