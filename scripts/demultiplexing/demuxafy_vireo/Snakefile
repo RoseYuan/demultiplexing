@@ -1,17 +1,17 @@
 imputed = int(config.get("imputed", 0))
 
-rule vireo:
+rule cellsnp:
     input:
         bam=os.path.join(config['BAM_DIR'], "{group}.bam"),
         bc=os.path.join(config['BAM_DIR'], "{group}_barcodes.tsv.gz"),
         pop_vcf=config['POP_VCF']
     output:
-        directory(os.path.join(config['OUT_DIR'], "vireo","{group}","k{num_clusters}", "GT_donors.vireo.vcf.gz"))
+        os.path.join(config['OUT_DIR'], "vireo","{group}","cellSNP.base.vcf.gz")
     threads: 10
     log:
-        "logs/demultiplexing/vireo/{group}/k{num_clusters}.log"
+        "logs/demultiplexing/vireo/{group}/cellsnp.log"
     benchmark:
-        "benchmarks/demultiplexing/vireo/{group}/k{num_clusters}.txt"
+        "benchmarks/demultiplexing/vireo/{group}/cellsnp.txt"
     resources:
         tmpdir="/scratch/$USER" 
     container:
@@ -28,9 +28,27 @@ rule vireo:
           --minCOUNT 10 \
           --cellTAG CB \
           --UMItag UB \
-          --gzip True && \
+          --gzip True 2>&1 | tee {log}
+        """
+
+rule vireo:
+    input:
+        os.path.join(config['OUT_DIR'], "vireo","{group}","cellSNP.base.vcf.gz")
+    output:
+        os.path.join(config['OUT_DIR'], "vireo","{group}","k{num_clusters}", "GT_donors.vireo.vcf.gz")
+    threads: 10
+    log:
+        "logs/demultiplexing/vireo/{group}/k{num_clusters}.log"
+    benchmark:
+        "benchmarks/demultiplexing/vireo/{group}/k{num_clusters}.txt"
+    resources:
+        tmpdir="/scratch/$USER" 
+    container:
+        "containers/Demuxafy.sif"
+    shell:
+        """
         vireo \
-          -c $(dirname {output}) \
+          -c $(dirname {input}) \
           -o $(dirname {output}) \
           -p {threads} \
           -N {wildcards.num_clusters} \
@@ -42,7 +60,7 @@ rule demuxafy_vireo:
         ref_vcf=lambda wildcards: config["VCF_FILE"]["imputed"][wildcards.group] if imputed else config["VCF_FILE"]["raw"][wildcards.group],
         inferred_vcf=os.path.join(config['OUT_DIR'], "vireo", "{group}", "k{num_clusters}", "GT_donors.vireo.vcf.gz")
     output:
-        directory(os.path.join(config['OUT_DIR'],"demuxafy_vireo","{group}","k{num_clusters}","imputed{imputed}", "Genotype_ID_key.txt"))
+        os.path.join(config['OUT_DIR'],"demuxafy_vireo","{group}","k{num_clusters}","imputed{imputed}", "Genotype_ID_key.txt")
     log:
         "logs/demultiplexing/demuxafy_vireo/imputed{imputed}/{group}/k{num_clusters}_Demuxafy.log"
     container:
@@ -59,12 +77,6 @@ rule demuxafy_vireo:
 
 rule run_demuxafy_vireo:
     input:
-        expand(
-            os.path.join(config['OUT_DIR'], "vireo", "{group}", "k{num_clusters}","GT_donors.vireo.vcf.gz"),
-            zip,
-            group=[group for group in config["NUM_CLUSTERS"] for _ in config["NUM_CLUSTERS"][group]],
-            num_clusters=[k for group in config["NUM_CLUSTERS"] for k in config["NUM_CLUSTERS"][group]]
-        ),
         expand(
             os.path.join(config['OUT_DIR'], "demuxafy_vireo","{group}", "k{num_clusters}", "imputed{imputed}","Genotype_ID_key.txt"),
             zip,
