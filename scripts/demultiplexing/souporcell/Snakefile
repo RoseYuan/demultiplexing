@@ -14,7 +14,7 @@ rule souporcell_gt:
     benchmark:
         "benchmarks/demultiplexing/souporcell_gt/imputed{imputed}/{group}/k{num_clusters}.txt"
     resources:
-        tmpdir="/scratch/$USER"  # Faster than network storage
+        tmpdir="$TMPDIR"  # Faster than network storage
     container:
         "containers/souporcell_release.sif"
     shell:

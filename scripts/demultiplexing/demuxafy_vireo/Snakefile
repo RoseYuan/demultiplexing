@@ -13,7 +13,7 @@ rule cellsnp:
     benchmark:
         "benchmarks/demultiplexing/vireo/{group}/cellsnp.txt"
     resources:
-        tmpdir="/scratch/$USER" 
+        tmpdir="$TMPDIR" 
     container:
         "containers/Demuxafy.sif"
     shell:
@@ -42,7 +42,7 @@ rule vireo:
     benchmark:
         "benchmarks/demultiplexing/vireo/{group}/k{num_clusters}.txt"
     resources:
-        tmpdir="/scratch/$USER" 
+        tmpdir="$TMPDIR" 
     container:
         "containers/Demuxafy.sif"
     shell:
@@ -66,7 +66,7 @@ rule demuxafy_vireo:
     container:
         "containers/Demuxafy.sif"
     resources:
-        tmpdir="/scratch/$USER"
+        tmpdir="$TMPDIR"
     shell:
         """
         Assign_Indiv_by_Geno.R \

@@ -13,7 +13,7 @@ rule souporcell:
     benchmark:
         "benchmarks/demultiplexing/souporcell/{group}/k{num_clusters}.txt"
     resources:
-        tmpdir="/scratch/$USER"  # Faster than network storage
+        tmpdir="$TMPDIR"  # Faster than network storage
     container:
         "containers/souporcell_release.sif"
     shell:
@@ -36,7 +36,7 @@ rule demuxafy_souporcell:
     container:
         "containers/Demuxafy.sif"
     resources:
-        tmpdir="/scratch/$USER"
+        tmpdir="$TMPDIR"
     shell:
         """
         Assign_Indiv_by_Geno.R \

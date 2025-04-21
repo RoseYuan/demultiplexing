@@ -12,7 +12,7 @@ rule samtools_merge:
         "logs/merge_{group}.log"
     threads: 10
     resources:
-        tmpdir="/scratch/$USER"  # Faster than network storage
+        tmpdir="$TMPDIR"  # Faster than network storage
     container:
         "containers/samtools_1.18.sif"
     shell:
@@ -39,7 +39,7 @@ rule samtools_sort:
     wildcard_constraints:
         group="[^.]+"  # Prevents dots in the group name
     resources:
-        tmpdir="/scratch/$USER"  # Faster than network storage
+        tmpdir="$TMPDIR"  # Faster than network storage
     container:
         "containers/samtools_1.18.sif"
     shell:

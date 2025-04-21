@@ -14,7 +14,7 @@ rule demuxlet:
     benchmark:
         "benchmarks/demultiplexing/separated_vcf/demuxlet/imputed{imputed}/{group}.txt"
     resources:
-        tmpdir="/scratch/$USER"  # Faster than network storage
+        tmpdir="$TMPDIR"  # Faster than network storage
     container:
         "containers/Demuxafy.sif"
     shell:
@@ -49,7 +49,7 @@ rule demuxlet_mergedvcf:
     benchmark:
         "benchmarks/demultiplexing/merged_vcf/demuxlet/imputed{imputed}/{group}.txt"
     resources:
-        tmpdir="/scratch/$USER"  # Faster than network storage
+        tmpdir="$TMPDIR"  # Faster than network storage
     container:
         "containers/demuxlet_latest.sif"
     shell:

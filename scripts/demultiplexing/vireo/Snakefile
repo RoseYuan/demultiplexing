@@ -13,7 +13,7 @@ rule vireo_gt:
     benchmark:
         "benchmarks/demultiplexing/vireo_gt/imputed{imputed}/{group}/k{num_clusters}.txt"
     resources:
-        tmpdir="/scratch/$USER" 
+        tmpdir="$TMPDIR" 
     container:
         "containers/Demuxafy.sif"
     shell:

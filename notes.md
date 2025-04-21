@@ -158,7 +158,7 @@ singularity exec -B /scratch \
         -k 4 2>&1 | tee logs/demultiplexing/souporcell_gt/imputed0/stable/k4.log"
 
 
-sbatch -c 10 --time=24:00:00 --mem-per-cpu=8092 --wrap="snakemake --jobs 10 --profile profiles/slurm --use-singularity --singularity-args '--env CC=/usr/bin/gcc --env CXX=/usr/bin/g++'"
+sbatch -c 10 --time=24:00:00 --mem-per-cpu=8092 --tmp=50g --wrap="snakemake --jobs 10 --profile profiles/slurm"
 ```
 
 ## cancel
