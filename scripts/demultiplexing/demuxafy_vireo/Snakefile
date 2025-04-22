@@ -1,4 +1,5 @@
 imputed = int(config.get("imputed", 0))
+import os
 
 rule cellsnp:
     input:
@@ -13,7 +14,7 @@ rule cellsnp:
     benchmark:
         "benchmarks/demultiplexing/vireo/{group}/cellsnp.txt"
     resources:
-        tmpdir="$TMPDIR" 
+        tmpdir=os.environ.get("TMPDIR", "/tmp") 
     container:
         "containers/Demuxafy.sif"
     shell:
@@ -42,7 +43,7 @@ rule vireo:
     benchmark:
         "benchmarks/demultiplexing/vireo/{group}/k{num_clusters}.txt"
     resources:
-        tmpdir="$TMPDIR" 
+        tmpdir=os.environ.get("TMPDIR", "/tmp") 
     container:
         "containers/Demuxafy.sif"
     shell:
@@ -66,7 +67,7 @@ rule demuxafy_vireo:
     container:
         "containers/Demuxafy.sif"
     resources:
-        tmpdir="$TMPDIR"
+        tmpdir=os.environ.get("TMPDIR", "/tmp")
     shell:
         """
         Assign_Indiv_by_Geno.R \

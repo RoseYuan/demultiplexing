@@ -1,4 +1,5 @@
 imputed = int(config.get("imputed", 0))
+import os
 
 rule souporcell_gt:
     input:
@@ -14,7 +15,7 @@ rule souporcell_gt:
     benchmark:
         "benchmarks/demultiplexing/souporcell_gt/imputed{imputed}/{group}/k{num_clusters}.txt"
     resources:
-        tmpdir="$TMPDIR"  # Faster than network storage
+        tmpdir=os.environ.get("TMPDIR", "/tmp")  # Faster than network storage
     container:
         "containers/souporcell_release.sif"
     shell:

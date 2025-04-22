@@ -158,7 +158,7 @@ singularity exec -B /scratch \
         -k 4 2>&1 | tee logs/demultiplexing/souporcell_gt/imputed0/stable/k4.log"
 
 
-sbatch -c 10 --time=24:00:00 --mem-per-cpu=8092 --tmp=50g --wrap="snakemake --jobs 10 --profile profiles/slurm"
+sbatch -c 50 --time=72:00:00 --mem-per-cpu=8092 --tmp=50g --wrap="snakemake --jobs 50 --profile profiles/slurm"
 ```
 
 ## cancel
@@ -225,6 +225,8 @@ sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="./scripts/copy_with_exclu
 sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="bash ./scripts/cp_to_Euler.sh $PUBLIC/SiyuanLuo/projects/demultiplexing $WORK/data/siluo 2>&1 | tee logs/cp_to_euler_4.log"
 
 sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="bash ./scripts/cp_to_Euler.sh $PUBLIC/SiyuanLuo/projects/demultiplexing/benchmark_res/demuxafy_souporcell/imputed0/lean/k8/ $WORK/data/siluo/demultiplexing/benchmark_res/demuxafy_souporcell/imputed0/lean/k8 2>&1 | tee logs/cp_to_euler_5.log"
+
+sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="rsync -avm $PUBLIC/SiyuanLuo/projects/demultiplexing/benchmark_res/demuxafy_souporcell/imputed0/ $WORK/data/siluo/demultiplexing/benchmark_res/demuxafy_souporcell/imputed0 2>&1 | tee logs/cp_to_euler_7.log"
 
 cp -r $PUBLIC/SiyuanLuo/projects/demultiplexing/benchmark_res/vireo_gt/ $WORK/data/siluo/demultiplexing/benchmark_res/
 

@@ -1,5 +1,5 @@
 imputed = int(config.get("imputed", 0))
-
+import os
 rule souporcell:
     input:
         bam=os.path.join(config['BAM_DIR'], "{group}.bam"),
@@ -13,7 +13,7 @@ rule souporcell:
     benchmark:
         "benchmarks/demultiplexing/souporcell/{group}/k{num_clusters}.txt"
     resources:
-        tmpdir="$TMPDIR"  # Faster than network storage
+        tmpdir=os.environ.get("TMPDIR", "/tmp")  # Faster than network storage
     container:
         "containers/souporcell_release.sif"
     shell:
@@ -36,7 +36,7 @@ rule demuxafy_souporcell:
     container:
         "containers/Demuxafy.sif"
     resources:
-        tmpdir="$TMPDIR"
+        tmpdir=os.environ.get("TMPDIR", "/tmp")
     shell:
         """
         Assign_Indiv_by_Geno.R \

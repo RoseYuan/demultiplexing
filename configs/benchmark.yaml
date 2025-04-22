@@ -38,7 +38,7 @@ METHODS:
   demuxlet: False
   vireo: False
   souporcell: False
-  demuxafy_souporcell: False
-  demuxafy_vireo: True
+  demuxafy_souporcell: True
+  demuxafy_vireo: False
 
 tag_group: CB
