@@ -3,8 +3,8 @@
 # Usage: ./copy_with_exclusions.sh /source/path /destination/path
 
 # Set source and destination directories
-SOURCE_DIR="$1"
-DEST_DIR="$2"
+# SOURCE_DIR="$1"
+# DEST_DIR="$2"
 
 # # Make sure both parameters are provided
 # if [ -z "$SOURCE_DIR" ] || [ -z "$DEST_DIR" ]; then
@@ -41,4 +41,6 @@ DEST_DIR="$2"
 # rsync -avm --include='*/' --include='*.sh' --exclude='*' $SOURCE_DIR $DEST_DIR
 # rsync -avm --include='*/' --include='*barcodes.tsv' --exclude='*' $SOURCE_DIR $DEST_DIR
 # rsync -avm --include='*/' --include='*barcodes.tsv.gz' --exclude='*' $SOURCE_DIR $DEST_DIR
-rsync -avm $SOURCE_DIR $DEST_DIR
+# rsync -avm $SOURCE_DIR $DEST_DIR
+rsync -avm $WORK/data/siluo/demultiplexing/benchmark_res/souporcell_gt $PUBLIC/SiyuanLuo/projects/demultiplexing/benchmark_res/
+rsync -avm $WORK/data/siluo/demultiplexing/benchmark_res/vireo_gt $PUBLIC/SiyuanLuo/projects/demultiplexing/benchmark_res/

@@ -4,7 +4,7 @@ OUT_DIR: benchmark_res/
 REF_FASTA: ../../softwares/reference_data/hg38.fa
 POP_VCF: ../../softwares/reference_data/genome1K.phase3.SNP_AF5e2.chr1toX.withchr.hg38.vcf.gz
 # VCF files
-imputed: 1
+imputed: 0
 VCF_FILE:
   imputed:
     lean: o33530_KI_vcfs_imputed/imputed_lean_pool_alt.vcf.gz
@@ -29,7 +29,7 @@ GROUP_DIR:
 
 # Cluster parameters
 NUM_CLUSTERS:
-  lean: [8]
+  lean: [8,10]
   regain: [4]
   stable: [4]
 
@@ -38,7 +38,7 @@ METHODS:
   demuxlet: False
   vireo: False
   souporcell: False
-  demuxafy_souporcell: True
-  demuxafy_vireo: False
+  demuxafy_souporcell: False
+  demuxafy_vireo: True
 
 tag_group: CB

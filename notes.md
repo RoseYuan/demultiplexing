@@ -228,6 +228,12 @@ sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="bash ./scripts/cp_to_Eule
 
 sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="rsync -avm $PUBLIC/SiyuanLuo/projects/demultiplexing/benchmark_res/demuxafy_souporcell/imputed0/ $WORK/data/siluo/demultiplexing/benchmark_res/demuxafy_souporcell/imputed0 2>&1 | tee logs/cp_to_euler_7.log"
 
+sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="rsync -avm $WORK/data/siluo/demultiplexing/benchmark_res/demuxafy_vireo $PUBLIC/SiyuanLuo/projects/demultiplexing/benchmark_res/ 2>&1 | tee logs/cp_to_euler_8.log"
+
+sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="rsync -avm rsync -avm $WORK/data/siluo/demultiplexing/benchmark_res/vireo $PUBLIC/SiyuanLuo/projects/demultiplexing/benchmark_res/ 2>&1 | tee logs/cp_to_euler_9.log"
+
+sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="bash ./scripts/cp_to_Euler.sh 2>&1 | tee logs/cp_to_euler_10.log"
+
 cp -r $PUBLIC/SiyuanLuo/projects/demultiplexing/benchmark_res/vireo_gt/ $WORK/data/siluo/demultiplexing/benchmark_res/
 
 cp -r $PUBLIC/SiyuanLuo/projects/demultiplexing/benchmark_res/vireo/ $WORK/data/siluo/demultiplexing/benchmark_res/
