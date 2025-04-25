@@ -11,9 +11,9 @@ rule demuxlet:
     output:
         best=os.path.join(config['OUT_DIR'], "separated_vcf","demuxlet","imputed{imputed}","{group}","res.best")
     log:
-        "logs/demultiplexing/separated_vcf/demuxlet/imputed{imputed}/{group}.log"
+        os.path.join(config['OUT_DIR'],"logs/demultiplexing/separated_vcf/demuxlet/imputed{imputed}/{group}.log")
     benchmark:
-        "benchmarks/demultiplexing/separated_vcf/demuxlet/imputed{imputed}/{group}.txt"
+        os.path.join(config['OUT_DIR'],"benchmarks/demultiplexing/separated_vcf/demuxlet/imputed{imputed}/{group}.txt")
     resources:
         tmpdir=os.environ.get("TMPDIR", "/tmp")  # Faster than network storage
     container:
@@ -46,9 +46,9 @@ rule demuxlet_mergedvcf:
     output:
         best=os.path.join(config['OUT_DIR'], "merged_vcf","demuxlet","imputed{imputed}","{group}","res.best")
     log:
-        "logs/demultiplexing/merged_vcf/demuxlet/imputed{imputed}/{group}.log"
+        os.path.join(config['OUT_DIR'],"logs/demultiplexing/merged_vcf/demuxlet/imputed{imputed}/{group}.log")
     benchmark:
-        "benchmarks/demultiplexing/merged_vcf/demuxlet/imputed{imputed}/{group}.txt"
+        os.path.join(config['OUT_DIR'],"benchmarks/demultiplexing/merged_vcf/demuxlet/imputed{imputed}/{group}.txt")
     resources:
         tmpdir=os.environ.get("TMPDIR", "/tmp")  # Faster than network storage
     container:

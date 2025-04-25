@@ -10,9 +10,9 @@ rule cellsnp:
         os.path.join(config['OUT_DIR'], "vireo","{group}","cellSNP.base.vcf.gz")
     threads: 10
     log:
-        "logs/demultiplexing/vireo/{group}/cellsnp.log"
+        os.path.join(config['OUT_DIR'],"logs/demultiplexing/vireo/{group}/cellsnp.log")
     benchmark:
-        "benchmarks/demultiplexing/vireo/{group}/cellsnp.txt"
+        os.path.join(config['OUT_DIR'],"benchmarks/demultiplexing/vireo/{group}/cellsnp.txt")
     resources:
         tmpdir=os.environ.get("TMPDIR", "/tmp") 
     container:
@@ -39,9 +39,9 @@ rule vireo:
         os.path.join(config['OUT_DIR'], "vireo","{group}","k{num_clusters}", "GT_donors.vireo.vcf.gz")
     threads: 10
     log:
-        "logs/demultiplexing/vireo/{group}/k{num_clusters}.log"
+        os.path.join(config['OUT_DIR'],"logs/demultiplexing/vireo/{group}/k{num_clusters}.log")
     benchmark:
-        "benchmarks/demultiplexing/vireo/{group}/k{num_clusters}.txt"
+        os.path.join(config['OUT_DIR'],"benchmarks/demultiplexing/vireo/{group}/k{num_clusters}.txt")
     resources:
         tmpdir=os.environ.get("TMPDIR", "/tmp") 
     container:
@@ -63,7 +63,7 @@ rule demuxafy_vireo:
     output:
         os.path.join(config['OUT_DIR'],"demuxafy_vireo","{group}","k{num_clusters}","imputed{imputed}", "Genotype_ID_key.txt")
     log:
-        "logs/demultiplexing/demuxafy_vireo/imputed{imputed}/{group}/k{num_clusters}_Demuxafy.log"
+        os.path.join(config['OUT_DIR'],"logs/demultiplexing/demuxafy_vireo/imputed{imputed}/{group}/k{num_clusters}_Demuxafy.log")
     container:
         "containers/Demuxafy.sif"
     resources:

@@ -9,7 +9,7 @@ rule samtools_merge:
     output:
         temp(os.path.join(config['BAM_DIR'], "{group}.unsorted.bam"))
     log:
-        "logs/merge_{group}.log"
+        os.path.join(config['OUT_DIR'],"logs/merge_{group}.log")
     threads: 10
     resources:
         tmpdir=os.environ.get("TMPDIR", "/tmp")  # Faster than network storage
@@ -34,7 +34,7 @@ rule samtools_sort:
         bam = os.path.join(config['BAM_DIR'], "{group}.bam"),
         bai = os.path.join(config['BAM_DIR'], "{group}.bam.bai")
     log:
-        "logs/sort_{group}.bam.log"
+        os.path.join(config['OUT_DIR'],"logs/sort_{group}.bam.log")
     threads: 10
     wildcard_constraints:
         group="[^.]+"  # Prevents dots in the group name

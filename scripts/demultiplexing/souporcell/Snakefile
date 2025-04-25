@@ -11,9 +11,9 @@ rule souporcell_gt:
         directory(os.path.join(config['OUT_DIR'],"souporcell_gt","imputed{imputed}","{group}","k{num_clusters}"))
     threads: 10
     log:
-        "logs/demultiplexing/souporcell_gt/imputed{imputed}/{group}/k{num_clusters}.log"
+        os.path.join(config['OUT_DIR'],"logs/demultiplexing/souporcell_gt/imputed{imputed}/{group}/k{num_clusters}.log")
     benchmark:
-        "benchmarks/demultiplexing/souporcell_gt/imputed{imputed}/{group}/k{num_clusters}.txt"
+        os.path.join(config['OUT_DIR'],"benchmarks/demultiplexing/souporcell_gt/imputed{imputed}/{group}/k{num_clusters}.txt")
     resources:
         tmpdir=os.environ.get("TMPDIR", "/tmp")  # Faster than network storage
     container:

@@ -9,9 +9,9 @@ rule souporcell:
         vcf=os.path.join(config['OUT_DIR'],"souporcell","{group}","k{num_clusters}","cluster_genotypes.vcf")
     threads: 10
     log:
-        "logs/demultiplexing/souporcell/{group}/k{num_clusters}.log"
+        os.path.join(config['OUT_DIR'],"logs/demultiplexing/souporcell/{group}/k{num_clusters}.log")
     benchmark:
-        "benchmarks/demultiplexing/souporcell/{group}/k{num_clusters}.txt"
+        os.path.join(config['OUT_DIR'],"benchmarks/demultiplexing/souporcell/{group}/k{num_clusters}.txt")
     resources:
         tmpdir=os.environ.get("TMPDIR", "/tmp")  # Faster than network storage
     container:
@@ -32,7 +32,7 @@ rule demuxafy_souporcell:
     output:
         os.path.join(config['OUT_DIR'],"demuxafy_souporcell","{group}","k{num_clusters}","imputed{imputed}","Genotype_ID_key.txt")
     log:
-        "logs/demultiplexing/demuxafy_souporcell/imputed{imputed}/{group}/k{num_clusters}_Demuxafy.log"
+        os.path.join(config['OUT_DIR'],"logs/demultiplexing/demuxafy_souporcell/imputed{imputed}/{group}/k{num_clusters}_Demuxafy.log")
     container:
         "containers/Demuxafy.sif"
     resources:
