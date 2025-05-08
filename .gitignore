@@ -23,4 +23,8 @@ GDA-8v1-0_D2.csv
 *GDA-8v1-0_D2.csv
 merged_data/*
 merged_bam_res/*
+scripts/*.txt
+scripts/*.pdf
+scripts/*.rmarkdown
+scripts/analysis_all_files
 
