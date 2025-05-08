@@ -13,7 +13,7 @@ rule souporcell:
     benchmark:
         os.path.join(config['OUT_DIR'],"benchmarks/demultiplexing/souporcell/{group}/k{num_clusters}.txt")
     resources:
-        tmpdir=os.environ.get("TMPDIR", "/tmp")  # Faster than network storage
+        tmpdir=os.environ.get("TMPDIR", "/scratch")  # Faster than network storage
     container:
         "containers/souporcell_release.sif"
     shell:
@@ -36,7 +36,7 @@ rule demuxafy_souporcell:
     container:
         "containers/Demuxafy.sif"
     resources:
-        tmpdir=os.environ.get("TMPDIR", "/tmp")
+        tmpdir=os.environ.get("TMPDIR", "/scratch")
     shell:
         """
         Assign_Indiv_by_Geno.R \
