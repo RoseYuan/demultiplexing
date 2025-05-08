@@ -1,0 +1,44 @@
+# Path configurations
+BAM_DIR: merged_data/o33530_KI_noIns-Ins_mergebams/
+OUT_DIR: merged_bam_res/
+REF_FASTA: reference_data/hg38.fa
+POP_VCF: reference_data/genome1K.phase3.SNP_AF5e2.chr1toX.withchr.hg38.vcf.gz
+# VCF files
+imputed: 0
+VCF_FILE:
+  imputed:
+    lean: o33530_KI_vcfs_imputed/imputed_lean_pool_alt.vcf.gz
+    regain: o33530_KI_vcfs_imputed/imputed_regain_pool_alt.vcf.gz
+    stable: o33530_KI_vcfs_imputed/imputed_stable_pool_alt.vcf.gz
+  raw:
+    lean: o33530_KI_vcfs/lean.vcf.gz
+    regain: o33530_KI_vcfs/regain.vcf.gz
+    stable: o33530_KI_vcfs/stable.vcf.gz
+VCF_FILE_MERGED:
+  imputed: o33530_KI_vcfs_imputed/imputed_all_pool_alt.vcf.gz
+  raw: o33530_KI_vcfs/from_plink_GRh38_only_chr_snps_filtered_alt.vcf.gz
+
+# Sample groups
+GROUP_DIR:
+  lean: 
+   - merged_data/o33530_KI_noIns-Ins_mergebams/hsscAT_Lean_ni-i_KI/
+  regain: 
+   - merged_data/o33530_KI_noIns-Ins_mergebams/hsscAT_Rg_t0-t1-t2_ni-i_KI/
+  stable: 
+   - merged_data/o33530_KI_noIns-Ins_mergebams/hsscAT_St_t0-t1-t2_ni-i_KI/
+
+# Cluster parameters
+NUM_CLUSTERS:
+  lean: [8]
+  regain: [4]
+  stable: [4]
+
+# Methods to use
+METHODS:
+  demuxlet: False
+  vireo: True
+  souporcell: True
+  demuxafy_souporcell: True
+  demuxafy_vireo: True
+
+tag_group: CB

@@ -1,8 +1,8 @@
 # Path configurations
 BAM_DIR: processed_data/processed_bams/
 OUT_DIR: benchmark_res/
-REF_FASTA: ../../softwares/reference_data/hg38.fa
-POP_VCF: ../../softwares/reference_data/genome1K.phase3.SNP_AF5e2.chr1toX.withchr.hg38.vcf.gz
+REF_FASTA: reference_data/hg38.fa
+POP_VCF: reference_data/genome1K.phase3.SNP_AF5e2.chr1toX.withchr.hg38.vcf.gz
 # VCF files
 imputed: 0
 VCF_FILE:
@@ -29,8 +29,8 @@ GROUP_DIR:
 
 # Cluster parameters
 NUM_CLUSTERS:
-  lean: [8,10]
-  regain: [4]
+  lean: [8]
+  regain: [4,5,6]
   stable: [4]
 
 # Methods to use
@@ -38,7 +38,7 @@ METHODS:
   demuxlet: False
   vireo: False
   souporcell: False
-  demuxafy_souporcell: False
-  demuxafy_vireo: True
+  demuxafy_souporcell: True
+  demuxafy_vireo: False
 
 tag_group: CB
