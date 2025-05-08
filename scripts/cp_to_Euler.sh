@@ -44,3 +44,4 @@
 # rsync -avm $SOURCE_DIR $DEST_DIR
 rsync -avm $WORK/data/siluo/demultiplexing/benchmark_res/souporcell_gt $PUBLIC/SiyuanLuo/projects/demultiplexing/benchmark_res/
 rsync -avm $WORK/data/siluo/demultiplexing/benchmark_res/vireo_gt $PUBLIC/SiyuanLuo/projects/demultiplexing/benchmark_res/
+rsync -avm $WORK/data/siluo/demultiplexing/merged_bam_res $PUBLIC/SiyuanLuo/projects/demultiplexing/

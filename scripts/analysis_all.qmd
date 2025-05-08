@@ -1,0 +1,1444 @@
+---
+title: "Merged bams"
+format:
+  html:
+    theme: sandstone
+    page-layout: full
+    embed-resources: true
+    toc: true
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r setup}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, 
+                      fig.width = 10, fig.height = 7,
+                      class.output="bg-light")
+```
+
+```{r, echo=FALSE, results=FALSE, message=FALSE, warning=FALSE}
+library(ggplot2)
+library(tidyr)
+library(dplyr)
+library(patchwork)
+library(ggrepel)
+library(PCAtools)
+library(knitr)
+library(stringr)
+library(ggalluvial)
+scale_color_manual(values = palette("Polychrome 36")) 
+theme_set(theme_minimal() +
+            theme(legend.key.size = unit(0.5, "cm")))
+proj_folder <- "/home/siluo/public/SiyuanLuo/projects/demultiplexing/"
+result_folder <- "merged_bam_res"
+source("~/public/SiyuanLuo/projects/fasting_clinics/utils.R")
+# setwd(proj_folder)
+```
+
+# Demuxlet
+
+## Load
+```{r}
+dfs1 <- c("imputed0_lean", "imputed0_regain", "imputed0_stable")
+subfolders <- c("imputed0/lean", "imputed0/regain", "imputed0/stable")
+list2env(
+  setNames(lapply(subfolders, function(sub) {
+    path <- paste0(proj_folder, result_folder, "/separated_vcf/demuxlet/", sub, "/res.best")
+    read.table(path, header = TRUE, sep = '\t')
+  }), paste0("demuxlet_", dfs1)),
+  envir = .GlobalEnv
+)
+
+for (name in paste0("demuxlet_", dfs1)) {
+  df <- get(name)
+  df$type <- substr(df$BEST, start = 1, stop = 3)
+  df$source <- name
+  assign(name, df)
+}
+
+demuxlet <- bind_rows(mget(paste0("demuxlet_", dfs1)))
+```
+
+## Assignment
+```{r}
+demuxlet <- demuxlet %>%
+  mutate(type2 = if_else(type == "DBL", paste(type, ALPHA, sep = "_"), type)) %>%
+  mutate(type2 = factor(type2, levels=c("SNG", "AMB", "DBL_0.1", "DBL_0.2", "DBL_0.3", "DBL_0.4", "DBL_0.5")))
+
+p1 <- ggplot(demuxlet, aes(x = source, fill = type2)) +
+  geom_bar(position = "stack") +
+  labs(title = "Count of Barcode Types",
+       x = "Source",
+       y = "Count",
+       fill="type_mixProp") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))  +
+    scale_fill_manual(values = palette("Polychrome 36")) 
+
+
+p2 <- ggplot(demuxlet, aes(x = source, fill = type2)) +
+  geom_bar(position = "fill") +
+  labs(title = "Percentage of Barcode Types",
+       x = "Source",
+       y = "Percentage",
+       fill="type_mixProp") + 
+  scale_y_continuous(labels = scales::percent) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))  +
+    scale_fill_manual(values = palette("Polychrome 36")) 
+
+
+p1 + p2
+```
+
+# Vireo
+## Load
+```{r, warning=FALSE}
+subfolders1 <- c("/vireo/lean/k8/", 
+                "/vireo/regain/k4/",
+                "/vireo/stable/k4/",
+                
+                "/vireo/lean/k8/", 
+                "/vireo/regain/k4/",
+                "/vireo/stable/k4/",
+                
+                "/vireo_gt/imputed0/lean/k8/", 
+                "/vireo_gt/imputed0/regain/k4/", 
+                "/vireo_gt/imputed0/stable/k4/",
+                
+                "/vireo_gt/imputed1/lean/k8/", 
+                "/vireo_gt/imputed1/regain/k4/", 
+                "/vireo_gt/imputed1/stable/k4/")
+
+subfolders2 <- c("/demuxafy_vireo/lean/k8/imputed0/", 
+                "/demuxafy_vireo/regain/k4/imputed0/", 
+                "/demuxafy_vireo/stable/k4/imputed0/",
+                
+                "/demuxafy_vireo/lean/k8/imputed1/", 
+                "/demuxafy_vireo/regain/k4/imputed1/", 
+                "/demuxafy_vireo/stable/k4/imputed1/",
+                
+                "/vireo_gt/imputed0/lean/k8/", 
+                "/vireo_gt/imputed0/regain/k4/", 
+                "/vireo_gt/imputed0/stable/k4/",
+                
+                "/vireo_gt/imputed1/lean/k8/", 
+                "/vireo_gt/imputed1/regain/k4/", 
+                "/vireo_gt/imputed1/stable/k4/")
+```
+
+```{r}
+dfs1 <- c("lean_k8","regain_k4", "stable_k4")
+# dfs <- c("imputed0_lean_k8", "imputed0_lean_k10", "imputed0_regain", "imputed0_stable",
+#           "imputed1_lean_k8", "imputed1_lean_k10", "imputed1_regain", "imputed1_stable")
+
+list2env(
+  setNames(lapply(subfolders1[1:3], function(sub) {
+    path <- paste0(proj_folder, result_folder, sub, "donor_ids.tsv")
+    read.table(path, header = TRUE, sep = '\t')
+  }), paste0("vireo_", dfs1)),
+  envir = .GlobalEnv
+)
+vireo <- bind_rows(mget(paste0("vireo_", dfs1)))
+vireo$source <- rep(dfs1, times = sapply(mget(paste0("vireo_", dfs1)), nrow))
+vireo$method <- "demuxafy_vireo"
+vireo$impute <- NA
+
+dfs2 <- c("lean_k8_impute0", "regain_k4_impute0", "stable_k4_impute0",
+          "lean_k8_impute1", "regain_k4_impute1", "stable_k4_impute1")
+list2env(
+  setNames(lapply(subfolders1[7:12], function(sub) {
+    path <- paste0(proj_folder, result_folder, sub, "donor_ids.tsv")
+    read.table(path, header = TRUE, sep = '\t')
+  }), paste0("vireo_gt_", dfs2)),
+  envir = .GlobalEnv
+)
+vireo_gt <- bind_rows(mget(paste0("vireo_gt_", dfs2)))
+vireo_gt$source <- rep(dfs2, times = sapply(mget(paste0("vireo_gt_", dfs2)), nrow))
+vireo_gt$impute <- c(rep(0, times = dim(vireo_gt)[1]/2), rep(1, times = dim(vireo_gt)[1]/2))
+vireo_gt$method <- "vireo_gt"
+
+vireo <- bind_rows(vireo, vireo_gt)
+```
+
+## Vireo cluster-genotype pairing
+::: {.panel-tabset}
+
+### lean
+::: {layout-ncol=2}
+![Imputed0](../merged_bam_res/demuxafy_vireo/lean/k8/imputed0/ref_clust_pearson_correlation.png)
+![Imputed1](../merged_bam_res/demuxafy_vireo/lean/k8/imputed1/ref_clust_pearson_correlation.png)
+lean, k=8
+:::
+```{r}
+#| tbl-cap: "lean, k=8"
+#| tbl-subcap: 
+#|   - "Imputed0"
+#|   - "Imputed1"
+#| layout-ncol: 2
+
+meta <- read.table(paste0(proj_folder, "samplesheet_GDA_241009.csv"), sep = ";", skip = 8, header=TRUE)
+meta$Genotype_ID2 <- paste0(meta$SentrixBarcode_A, "_", meta$SentrixPosition_A)
+read.table(paste0(proj_folder, result_folder, "/demuxafy_vireo/lean/k8/imputed0/", "Genotype_ID_key.txt"), header=TRUE, sep = '\t') -> df1
+df1$id1 <- strsplit(df1$Genotype_ID, "_") %>% sapply(function(x) x[2])
+df1 <- merge(df1, meta[, c("Sample_ID", "Genotype_ID2")], by.x = "id1", by.y = "Sample_ID") 
+df1 <- df1[order(df1$Genotype_ID2),]
+
+read.table(paste0(proj_folder, result_folder, "/demuxafy_vireo/lean/k8/imputed1/", "Genotype_ID_key.txt"), header=TRUE, sep = '\t') -> df2
+
+kable(df1)
+kable(df2)
+```
+
+```{r}
+vireo <- vireo %>% mutate(status=case_when(
+  donor_id == "unassigned" ~ "unassigned",
+  donor_id == "doublet" ~ "doublet",
+  TRUE ~ "singlet"
+))
+
+tmp_fun <- function(source_name){
+  df1_clean <- df1 %>%
+  filter(Cluster_ID != "unassigned") %>%
+  mutate(Cluster_ID = as.character(Cluster_ID))
+
+  vireo <- vireo %>%
+    mutate(
+      assignment_chr = as.character(donor_id),
+      final_assignment = case_when(
+        status == "doublet" ~ "doublet",
+        status == "unassigned" ~ "unassigned_droplet",
+        status == "singlet" ~ assignment_chr,
+        TRUE ~ NA_character_
+      )
+    ) %>%
+    # Join Genotype_ID2 for assigned clusters
+    left_join(df1_clean %>% select(Cluster_ID, Genotype_ID2),
+              by = c("final_assignment" = "Cluster_ID")) %>%
+    mutate(
+      final_assignment = case_when(
+        status %in% c("doublet", "unassigned") ~ final_assignment,
+        !is.na(Genotype_ID2) ~ Genotype_ID2,
+        status == "singlet" ~ paste0("unassigned_cluster_", assignment_chr),
+        TRUE ~ final_assignment
+      )
+    ) %>%
+    select(-Genotype_ID2, -assignment_chr)
+  
+  tmp <- vireo %>%
+    filter(is.na(genotype_assignment) & source == source_name & method=="demuxafy_vireo") %>%
+    mutate(row_id = row_number()) %>%
+    group_by(row_id) %>%
+    summarise(
+      across(everything(), ~ .x[1]),
+      impute = if (is.na(impute[1])) c(0, 1) else impute[1],
+      .groups = "drop"
+    ) %>%
+    select(-row_id)
+  
+  vireo <- bind_rows(vireo %>% filter(!(is.na(genotype_assignment) & source == source_name & method=="demuxafy_vireo")), tmp)
+  
+  vireo <- vireo %>%
+    mutate(genotype_assignment = if_else(
+      is.na(genotype_assignment) & source == source_name & method=="demuxafy_vireo" & impute == 0,
+      final_assignment,
+      genotype_assignment
+    ))
+  
+  df2_clean <- df2 %>%
+  filter(Cluster_ID != "unassigned") %>%
+  mutate(Cluster_ID = as.character(Cluster_ID))
+
+  vireo <- vireo %>%
+    mutate(
+      assignment_chr = as.character(donor_id),
+      final_assignment = case_when(
+        status == "doublet" ~ "doublet",
+        status == "unassigned" ~ "unassigned_droplet",
+        status == "singlet" ~ assignment_chr,
+        TRUE ~ NA_character_
+      )
+    ) %>%
+    # Join Genotype_ID2 for assigned clusters
+    left_join(df2_clean %>% select(Cluster_ID, Genotype_ID),
+              by = c("final_assignment" = "Cluster_ID")) %>%
+    mutate(
+      final_assignment = case_when(
+        status %in% c("doublet", "unassigned") ~ final_assignment,
+        !is.na(Genotype_ID) ~ Genotype_ID,
+        status == "singlet" ~ paste0("unassigned_cluster_", assignment_chr),
+        TRUE ~ final_assignment
+      )
+    ) %>%
+    select(-Genotype_ID, -assignment_chr)
+  
+  vireo <- vireo %>%
+    mutate(genotype_assignment = if_else(
+      is.na(genotype_assignment) & source == source_name & method=="demuxafy_vireo" & impute == 1,
+      final_assignment,
+      genotype_assignment
+    ))
+  vireo
+}
+
+vireo$genotype_assignment <- NA
+vireo <- tmp_fun("lean_k8")
+```
+
+### Stable
+::: {layout-ncol=2}
+![Imputed0](../merged_bam_res/demuxafy_vireo/stable/k4/imputed0/ref_clust_pearson_correlation.png)
+
+![Imputed1](../merged_bam_res/demuxafy_vireo/stable/k4/imputed1/ref_clust_pearson_correlation.png)
+stable, k=4
+:::
+
+```{r}
+#| tbl-cap: "stable, k=4"
+#| tbl-subcap: 
+#|   - "Imputed0"
+#|   - "Imputed1"
+#| layout-ncol: 2
+
+meta <- read.table(paste0(proj_folder, "samplesheet_GDA_241009.csv"), sep = ";", skip = 8, header=TRUE)
+meta$Genotype_ID2 <- paste0(meta$SentrixBarcode_A, "_", meta$SentrixPosition_A)
+read.table(paste0(proj_folder, result_folder, "/demuxafy_vireo/stable/k4/imputed0/", "Genotype_ID_key.txt"), header=TRUE, sep = '\t') -> df1
+df1$id1 <- strsplit(df1$Genotype_ID, "_") %>% sapply(function(x) x[2])
+df1 <- merge(df1, meta[, c("Sample_ID", "Genotype_ID2")], by.x = "id1", by.y = "Sample_ID") 
+df1 <- df1[order(df1$Genotype_ID2),]
+
+read.table(paste0(proj_folder, result_folder, "/demuxafy_vireo/stable/k4/imputed1/", "Genotype_ID_key.txt"), header=TRUE, sep = '\t') -> df2
+
+kable(df1)
+kable(df2)
+```
+
+```{r}
+vireo <- tmp_fun("stable_k4")
+```
+
+### Regain
+::: {layout-ncol=2}
+![Imputed0](../merged_bam_res/demuxafy_vireo/regain/k4/imputed0/ref_clust_pearson_correlation.png)
+
+![Imputed1](../merged_bam_res/demuxafy_vireo/regain/k4/imputed1/ref_clust_pearson_correlation.png)
+regain, k=4
+:::
+
+```{r}
+#| tbl-cap: "regain, k=4"
+#| tbl-subcap: 
+#|   - "Imputed0"
+#|   - "Imputed1"
+#| layout-ncol: 2
+
+meta <- read.table(paste0(proj_folder, "samplesheet_GDA_241009.csv"), sep = ";", skip = 8, header=TRUE)
+meta$Genotype_ID2 <- paste0(meta$SentrixBarcode_A, "_", meta$SentrixPosition_A)
+read.table(paste0(proj_folder, result_folder, "/demuxafy_vireo/regain/k4/imputed0/", "Genotype_ID_key.txt"), header=TRUE, sep = '\t') -> df1
+df1$id1 <- strsplit(df1$Genotype_ID, "_") %>% sapply(function(x) x[2])
+df1 <- merge(df1, meta[, c("Sample_ID", "Genotype_ID2")], by.x = "id1", by.y = "Sample_ID") 
+df1 <- df1[order(df1$Genotype_ID2),]
+
+read.table(paste0(proj_folder, result_folder, "/demuxafy_vireo/regain/k4/imputed1/", "Genotype_ID_key.txt"), header=TRUE, sep = '\t') -> df2
+
+kable(df1)
+kable(df2)
+```
+
+```{r}
+vireo <- tmp_fun("regain_k4")
+```
+
+:::
+
+## Assignment
+```{r}
+vireo <- vireo %>% mutate(genotype_assignment = coalesce(genotype_assignment, donor_id))
+vireo <- vireo %>% mutate(method_impute = paste0(method, "_impute", impute))
+
+meta$Genotype_ID <- paste0(rownames(meta), "_", meta$Sample_ID)
+maps <- meta %>% select(Genotype_ID, Genotype_ID2)
+rownames(maps) <- maps$Genotype_ID2
+vireo$genotype_assignment2 <- vireo$genotype_assignment
+vireo$genotype_assignment <- maps[vireo$genotype_assignment2,]$Genotype_ID
+vireo <- vireo %>% mutate(genotype_assignment = coalesce(genotype_assignment, genotype_assignment2))
+```
+
+```{r}
+p1 <- vireo %>% filter(str_detect(source, "lean_k8")) %>%
+ggplot(aes(x = method_impute, fill = genotype_assignment)) +
+  geom_bar(position = "stack") +
+  labs(title = "Lean k=8",
+       x = "Source",
+       y = "Count") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+    scale_fill_manual(values = palette("Polychrome 36")) 
+
+p1.2 <- vireo %>% filter(str_detect(source, "lean_k8")) %>%
+  filter(method_impute %in% c("demuxafy_vireo_impute0", "demuxafy_vireo_impute1", 
+                              "vireo_gt_impute0", "vireo_gt_impute1")) %>%
+  select(cell, method_impute, genotype_assignment) %>% 
+  pivot_wider(id_cols = cell, names_from = method_impute, values_from = genotype_assignment) %>%
+  ggplot(aes(axis1 = demuxafy_vireo_impute0, 
+             axis2 = demuxafy_vireo_impute1, 
+             axis3 = vireo_gt_impute0,
+             axis4 = vireo_gt_impute1)) +
+  geom_alluvium(aes(fill = demuxafy_vireo_impute0), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(limits = c("demuxafy_vireo_impute0", "demuxafy_vireo_impute1", 
+                              "vireo_gt_impute0", "vireo_gt_impute1")) +
+  labs(title = "Sample: lean") +
+  theme_minimal()  +
+  scale_fill_manual(values = palette("Polychrome 36")) + 
+  theme(axis.text.x = element_text(size = 14))
+
+p1
+p1.2
+```
+
+
+```{r}
+p2 <- vireo %>% filter(str_detect(source, "regain_k4")) %>%
+ggplot(aes(x = method_impute, fill = genotype_assignment)) +
+  geom_bar(position = "stack") +
+  labs(title = "Regain k=4",
+       x = "Source",
+       y = "Count") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+    scale_fill_manual(values = palette("Polychrome 36")) 
+
+p2.2 <- vireo %>% filter(str_detect(source, "regain_k4")) %>%
+  filter(method_impute %in% c("demuxafy_vireo_impute0", "demuxafy_vireo_impute1", 
+                              "vireo_gt_impute0", "vireo_gt_impute1")) %>%
+  select(cell, method_impute, genotype_assignment) %>% 
+  pivot_wider(id_cols = cell, names_from = method_impute, values_from = genotype_assignment) %>%
+  ggplot(aes(axis1 = demuxafy_vireo_impute0, 
+             axis2 = demuxafy_vireo_impute1, 
+             axis3 = vireo_gt_impute0,
+             axis4 = vireo_gt_impute1)) +
+  geom_alluvium(aes(fill = demuxafy_vireo_impute0), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(limits = c("demuxafy_vireo_impute0", "demuxafy_vireo_impute1", 
+                              "vireo_gt_impute0", "vireo_gt_impute1")) +
+  labs(title = "Sample: regain") +
+  theme_minimal()  +
+  scale_fill_manual(values = palette("Polychrome 36")) + 
+  theme(axis.text.x = element_text(size = 14))
+
+p2
+p2.2
+```
+
+```{r}
+p3 <- vireo %>% filter(str_detect(source, "stable_k4")) %>%
+ggplot(aes(x = method_impute, fill = genotype_assignment)) +
+  geom_bar(position = "stack") +
+  labs(title = "Stable k=4",
+       x = "Source",
+       y = "Count") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+    scale_fill_manual(values = palette("Polychrome 36")) 
+
+p3.2 <- vireo %>% filter(str_detect(source, "stable_k4")) %>%
+  filter(method_impute %in% c("demuxafy_vireo_impute0", "demuxafy_vireo_impute1", 
+                              "vireo_gt_impute0", "vireo_gt_impute1")) %>%
+  select(cell, method_impute, genotype_assignment) %>% 
+  pivot_wider(id_cols = cell, names_from = method_impute, values_from = genotype_assignment) %>%
+  ggplot(aes(axis1 = demuxafy_vireo_impute0, 
+             axis2 = demuxafy_vireo_impute1, 
+             axis3 = vireo_gt_impute0,
+             axis4 = vireo_gt_impute1)) +
+  geom_alluvium(aes(fill = demuxafy_vireo_impute0), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(limits = c("demuxafy_vireo_impute0", "demuxafy_vireo_impute1", 
+                              "vireo_gt_impute0", "vireo_gt_impute1")) +
+  labs(title = "Sample: stable") +
+  theme_minimal()  +
+  scale_fill_manual(values = palette("Polychrome 36")) + 
+  theme(axis.text.x = element_text(size = 14))
+
+p3
+p3.2
+```
+
+```{r}
+vireo <- vireo %>% mutate(sample = sapply(strsplit(source, "_"), `[`, 1),
+                      k = sapply(strsplit(source, "_"), `[`, 2))
+vireo <- vireo %>% mutate(sample_config = paste0(sample, "_", k, "_", "impute", impute) )
+
+vireo <- subset(vireo, select = -c(genotype_assignment2, final_assignment))
+write.table(vireo, file=paste0(proj_folder, result_folder, "/vireo_results.txt"), sep="\t", row.names=FALSE, quote=FALSE)
+vireo <- read.table(paste0(proj_folder, result_folder, "/vireo_results.txt"), header=TRUE, sep="\t")
+```
+
+# Souporcell
+## Load
+```{r}
+subfolders1 <- c("/souporcell/lean/k8/", 
+                "/souporcell/regain/k4/",
+                "/souporcell/stable/k4/",
+                
+                "/souporcell/lean/k8/", 
+                "/souporcell/regain/k4/",
+                "/souporcell/stable/k4/",
+                
+                "/souporcell_gt/imputed0/lean/k8/", 
+                "/souporcell_gt/imputed0/regain/k4/", 
+                "/souporcell_gt/imputed0/stable/k4/",
+                
+                "/souporcell_gt/imputed1/lean/k8/", 
+                "/souporcell_gt/imputed1/regain/k4/",
+                "/souporcell_gt/imputed1/stable/k4/")
+
+subfolders2 <- c("/demuxafy_souporcell/lean/k8/imputed0/", 
+                "/demuxafy_souporcell/regain/k4/imputed0/", 
+                "/demuxafy_souporcell/stable/k4/imputed0/",
+                
+                "/demuxafy_souporcell/lean/k8/imputed1/", 
+                "/demuxafy_souporcell/regain/k4/imputed1/", 
+                "/demuxafy_souporcell/stable/k4/imputed1/",
+                
+                "/souporcell_gt/imputed0/lean/k8/", 
+                "/souporcell_gt/imputed0/regain/k4/", 
+                "/souporcell_gt/imputed0/stable/k4/",
+                
+                "/souporcell_gt/imputed1/lean/k8/", 
+                "/souporcell_gt/imputed1/regain/k4/",
+                "/souporcell_gt/imputed1/stable/k4/")
+
+souporcell_summary <- data.frame(subfolders1 = subfolders1, subfolders2 = subfolders2)
+strsplit(souporcell_summary$subfolders2, "/") %>% 
+  lapply(function(x) x[2]) %>% 
+  unlist() -> souporcell_summary$method
+
+souporcell_summary <- souporcell_summary %>%
+  mutate(sample = case_when(
+    method == "demuxafy_souporcell" ~ sapply(strsplit(subfolders2, "/"), function(x) x[3]),
+    method == "souporcell_gt" ~ sapply(strsplit(subfolders2, "/"), function(x) x[4]),
+    TRUE ~ NA 
+  ))
+
+souporcell_summary <- souporcell_summary %>%
+  mutate(k = case_when(
+    method == "demuxafy_souporcell" ~ sapply(strsplit(subfolders2, "/"), function(x) x[4]),
+    method == "souporcell_gt" ~ sapply(strsplit(subfolders2, "/"), function(x) x[5]),
+    TRUE ~ NA 
+  ))
+souporcell_summary$k <- sapply(souporcell_summary$k, function(x) as.numeric(gsub("k","",x)))
+
+
+souporcell_summary <- souporcell_summary %>%
+  mutate(impute = case_when(
+    method == "demuxafy_souporcell" ~ sapply(strsplit(subfolders2, "/"), function(x) x[5]),
+    method == "souporcell_gt" ~ sapply(strsplit(subfolders2, "/"), function(x) x[3]),
+    TRUE ~ NA 
+  ))
+souporcell_summary$impute <- sapply(souporcell_summary$impute, function(x) as.numeric(gsub("imputed","",x)))
+
+souporcell_summary$ambient_rna <- apply(souporcell_summary, 1, function(x) {
+  path <- paste0(proj_folder, result_folder, x["subfolders1"], "ambient_rna.txt")
+  print(path)
+  line <- readLines(path)
+  ambient_rna <- str_extract(line, "[0-9.]+") %>% as.numeric()
+})
+```
+
+## Estimated ambient RNA
+```{r}
+p1 <- souporcell_summary %>% 
+  mutate(x=factor(paste0(sample, "_",k))) %>%
+  filter(method == "demuxafy_souporcell") %>%
+ggplot(aes(x = x, fill=factor(impute), y = ambient_rna)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  labs(title = "Estimated ambient RNA using demuxafy_souporcell",
+       x = "Run",
+       y = "Ambient RNA %",
+       fill = "Imputed") 
+
+p2 <- souporcell_summary %>% 
+  mutate(x=factor(paste0(sample, "_",k))) %>%
+  filter(method == "souporcell_gt") %>%
+ggplot(aes(x = x, fill=factor(impute), y = ambient_rna)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  labs(title = "Estimated ambient RNA using souporcell_gt",
+       x = "Run",
+       y = "Ambient RNA %",
+       fill = "Imputed")
+
+p1 + p2
+```
+
+```{r}
+dfs1 <- c("lean_k8", "regain_k4", "stable_k4")
+
+list2env(
+  setNames(lapply(subfolders1[1:3], function(sub) {
+    path <- paste0(proj_folder, result_folder, sub, "clusters.tsv")
+    read.table(path, header = TRUE, sep = '\t')
+  }), paste0("souporcell_", dfs1)),
+  envir = .GlobalEnv
+)
+
+souporcell_lean_k8$source <- "lean_k8"
+souporcell_regain_k4$source <- "regain_k4"
+souporcell_stable_k4$source <- "stable_k4"
+souporcell <- bind_rows(mget(paste0("souporcell_", dfs1)))
+souporcell$method <- "demuxafy_souporcell"
+souporcell$impute <- NA
+
+dfs2 <- c("lean_k8_impute0", 
+          "regain_k4_impute0", 
+          "stable_k4_impute0",
+          "lean_k8_impute1", 
+          "regain_k4_impute1",
+          "stable_k4_impute1")
+list2env(
+  setNames(lapply(subfolders1[7:length(subfolders1)], function(sub) {
+    path <- paste0(proj_folder, result_folder, sub, "clusters.tsv")
+    read.table(path, header = TRUE, sep = '\t')
+  }), paste0("souporcell_gt_", dfs2)),
+  envir = .GlobalEnv
+)
+
+souporcell_gt_lean_k8_impute0$source <- "lean_k8_impute0"
+souporcell_gt_regain_k4_impute0$source <- "regain_k4_impute0"
+souporcell_gt_stable_k4_impute0$source <- "stable_k4_impute0"
+souporcell_gt_lean_k8_impute1$source <- "lean_k8_impute1"
+# souporcell_gt_regain_k4_impute1$source <- "regain_k4_impute1"
+souporcell_gt_stable_k4_impute1$source <- "stable_k4_impute1"
+
+souporcell_gt <- bind_rows(mget(paste0("souporcell_gt_", dfs2)))
+souporcell_gt$impute <- as.numeric(strsplit(souporcell_gt$source, "impute") %>% sapply(function(x) x[2]))
+souporcell_gt$method <- "souporcell_gt"
+
+souporcell <- bind_rows(souporcell, souporcell_gt)
+```
+
+
+```{r}
+souporcell$genotype_assignment <- NA
+```
+
+## Souporcell cluster-genotype pairing
+::: {.panel-tabset}
+
+### lean
+::: {layout-ncol=2}
+![Imputed0](../merged_bam_res/demuxafy_souporcell/lean/k8/imputed0/ref_clust_pearson_correlation.png)
+![Imputed1](../merged_bam_res/demuxafy_souporcell/lean/k8/imputed1/ref_clust_pearson_correlation.png)
+lean, k=8
+:::
+```{r}
+#| tbl-cap: "lean, k=8"
+#| tbl-subcap: 
+#|   - "Imputed0"
+#|   - "Imputed1"
+#| layout-ncol: 2
+
+meta <- read.table(paste0(proj_folder, "samplesheet_GDA_241009.csv"), sep = ";", skip = 8, header=TRUE)
+meta$Genotype_ID2 <- paste0(meta$SentrixBarcode_A, "_", meta$SentrixPosition_A)
+read.table(paste0(proj_folder, result_folder, "/demuxafy_souporcell/lean/k8/imputed0/", "Genotype_ID_key.txt"), header=TRUE, sep = '\t') -> df1
+df1$id1 <- strsplit(df1$Genotype_ID, "_") %>% sapply(function(x) x[2])
+df1 <- merge(df1, meta[, c("Sample_ID", "Genotype_ID2")], by.x = "id1", by.y = "Sample_ID") 
+df1 <- df1[order(df1$Genotype_ID2),]
+
+read.table(paste0(proj_folder, result_folder, "/demuxafy_souporcell/lean/k8/imputed1/", "Genotype_ID_key.txt"), header=TRUE, sep = '\t') -> df2
+
+kable(df1)
+kable(df2)
+```
+
+```{r}
+tmp_fun <- function(source_name){
+  df1_clean <- df1 %>%
+  filter(Cluster_ID != "unassigned") %>%
+  mutate(Cluster_ID = as.character(Cluster_ID))
+
+  souporcell <- souporcell %>%
+    mutate(
+      assignment_chr = as.character(assignment),
+      final_assignment = case_when(
+        status == "doublet" ~ "doublet",
+        status == "unassigned" ~ "unassigned_droplet",
+        status == "singlet" ~ assignment_chr,
+        TRUE ~ NA_character_
+      )
+    ) %>%
+    # Join Genotype_ID2 for assigned clusters
+    left_join(df1_clean %>% select(Cluster_ID, Genotype_ID2),
+              by = c("final_assignment" = "Cluster_ID")) %>%
+    mutate(
+      final_assignment = case_when(
+        status %in% c("doublet", "unassigned") ~ final_assignment,
+        !is.na(Genotype_ID2) ~ Genotype_ID2,
+        status == "singlet" ~ paste0("unassigned_cluster_", assignment_chr),
+        TRUE ~ final_assignment
+      )
+    ) %>%
+    select(-Genotype_ID2, -assignment_chr)
+  
+  tmp <- souporcell %>%
+    filter(is.na(genotype_assignment) & source == source_name & method=="demuxafy_souporcell") %>%
+    mutate(row_id = row_number()) %>%
+    group_by(row_id) %>%
+    summarise(
+      across(everything(), ~ .x[1]),
+      impute = if (is.na(impute[1])) c(0, 1) else impute[1],
+      .groups = "drop"
+    ) %>%
+    select(-row_id)
+  
+  souporcell <- bind_rows(souporcell %>% filter(!(is.na(genotype_assignment) & source == source_name & method=="demuxafy_souporcell")), tmp)
+  
+  souporcell <- souporcell %>%
+    mutate(genotype_assignment = if_else(
+      is.na(genotype_assignment) & source == source_name & method=="demuxafy_souporcell" & impute == 0,
+      final_assignment,
+      genotype_assignment
+    ))
+  
+  df2_clean <- df2 %>%
+  filter(Cluster_ID != "unassigned") %>%
+  mutate(Cluster_ID = as.character(Cluster_ID))
+
+  souporcell <- souporcell %>%
+    mutate(
+      assignment_chr = as.character(assignment),
+      final_assignment = case_when(
+        status == "doublet" ~ "doublet",
+        status == "unassigned" ~ "unassigned_droplet",
+        status == "singlet" ~ assignment_chr,
+        TRUE ~ NA_character_
+      )
+    ) %>%
+    # Join Genotype_ID2 for assigned clusters
+    left_join(df2_clean %>% select(Cluster_ID, Genotype_ID),
+              by = c("final_assignment" = "Cluster_ID")) %>%
+    mutate(
+      final_assignment = case_when(
+        status %in% c("doublet", "unassigned") ~ final_assignment,
+        !is.na(Genotype_ID) ~ Genotype_ID,
+        status == "singlet" ~ paste0("unassigned_cluster_", assignment_chr),
+        TRUE ~ final_assignment
+      )
+    ) %>%
+    select(-Genotype_ID, -assignment_chr)
+  
+  souporcell <- souporcell %>%
+    mutate(genotype_assignment = if_else(
+      is.na(genotype_assignment) & source == source_name & method=="demuxafy_souporcell" & impute == 1,
+      final_assignment,
+      genotype_assignment
+    ))
+  souporcell
+}
+
+souporcell <- tmp_fun("lean_k8")
+```
+
+### Stable
+::: {layout-ncol=2}
+![Imputed0](../merged_bam_res/demuxafy_souporcell/stable/k4/imputed0/ref_clust_pearson_correlation.png)
+
+![Imputed1](../merged_bam_res/demuxafy_souporcell/stable/k4/imputed1/ref_clust_pearson_correlation.png)
+stable, k=4
+:::
+
+```{r}
+#| tbl-cap: "stable, k=4"
+#| tbl-subcap: 
+#|   - "Imputed0"
+#|   - "Imputed1"
+#| layout-ncol: 2
+
+meta <- read.table(paste0(proj_folder, "samplesheet_GDA_241009.csv"), sep = ";", skip = 8, header=TRUE)
+meta$Genotype_ID2 <- paste0(meta$SentrixBarcode_A, "_", meta$SentrixPosition_A)
+read.table(paste0(proj_folder, result_folder, "/demuxafy_souporcell/stable/k4/imputed0/", "Genotype_ID_key.txt"), header=TRUE, sep = '\t') -> df1
+df1$id1 <- strsplit(df1$Genotype_ID, "_") %>% sapply(function(x) x[2])
+df1 <- merge(df1, meta[, c("Sample_ID", "Genotype_ID2")], by.x = "id1", by.y = "Sample_ID") 
+df1 <- df1[order(df1$Genotype_ID2),]
+
+read.table(paste0(proj_folder, result_folder, "/demuxafy_souporcell/stable/k4/imputed1/", "Genotype_ID_key.txt"), header=TRUE, sep = '\t') -> df2
+
+kable(df1)
+kable(df2)
+```
+
+```{r}
+souporcell <- tmp_fun("stable_k4")
+```
+
+### Regain
+::: {layout-ncol=2}
+![Imputed0](../merged_bam_res/demuxafy_souporcell/regain/k4/imputed0/ref_clust_pearson_correlation.png)
+
+![Imputed1](../merged_bam_res/demuxafy_souporcell/regain/k4/imputed1/ref_clust_pearson_correlation.png)
+regain, k=4
+:::
+
+```{r}
+#| tbl-cap: "regain, k=4"
+#| tbl-subcap: 
+#|   - "Imputed0"
+#|   - "Imputed1"
+#| layout-ncol: 2
+
+meta <- read.table(paste0(proj_folder, "samplesheet_GDA_241009.csv"), sep = ";", skip = 8, header=TRUE)
+meta$Genotype_ID2 <- paste0(meta$SentrixBarcode_A, "_", meta$SentrixPosition_A)
+read.table(paste0(proj_folder, result_folder, "/demuxafy_souporcell/regain/k4/imputed0/", "Genotype_ID_key.txt"), header=TRUE, sep = '\t') -> df1
+df1$id1 <- strsplit(df1$Genotype_ID, "_") %>% sapply(function(x) x[2])
+df1 <- merge(df1, meta[, c("Sample_ID", "Genotype_ID2")], by.x = "id1", by.y = "Sample_ID") 
+df1 <- df1[order(df1$Genotype_ID2),]
+
+read.table(paste0(proj_folder, result_folder, "/demuxafy_souporcell/regain/k4/imputed1/", "Genotype_ID_key.txt"), header=TRUE, sep = '\t') -> df2
+
+kable(df1)
+kable(df2)
+```
+
+```{r}
+souporcell <- tmp_fun("regain_k4")
+```
+:::
+
+## Assignment
+```{r}
+df_lean_0 <- data.frame(Cluster_ID =  as.character(0:7),
+             Genotype_ID = c("16_7032","15_406-2", "14_7036", "13_6857", "12_6806", "11_7039", "10_7050", "9_7048"))
+df_lean_0 <- df_lean_0 %>% 
+  mutate (GT_ID2 = sapply(strsplit(Genotype_ID, "_"), function(x)x[2])) %>% 
+  merge(meta, by.x = "GT_ID2", by.y = "Sample_ID") %>% 
+  select(Cluster_ID, Genotype_ID2) %>% rename(Genotype_ID = Genotype_ID2)
+
+df_lean_1 <- data.frame(Cluster_ID =  as.character(0:7),
+             Genotype_ID = c("208667770170_R01C01", "208667770170_R02C01", "208667770170_R03C01",
+                        "208667770170_R04C01", "208667770170_R05C01", "208667770170_R06C01", 
+                        "208667770170_R07C01", "208667770170_R08C01"))
+df_regain_0 <- data.frame(Cluster_ID =  as.character(0:3),
+             Genotype_ID = c("3_6754", "4_6784", "6_6568", "7_6599"))
+df_regain_0 <- df_regain_0 %>% 
+  mutate (GT_ID2 = sapply(strsplit(Genotype_ID, "_"), function(x)x[2])) %>% 
+  merge(meta, by.x = "GT_ID2", by.y = "Sample_ID") %>% 
+  select(Cluster_ID, Genotype_ID2) %>% rename(Genotype_ID = Genotype_ID2)
+
+df_regain_1 <- data.frame(Cluster_ID =  as.character(0:3),
+             Genotype_ID = c("208667770108_R03C01", "208667770108_R04C01", 
+                             "208667770108_R06C01", "208667770108_R07C01"))
+df_stable_0 <- data.frame(Cluster_ID =  as.character(0:3),
+             Genotype_ID = c("1_6791", "2_6765", "5_6350", "8_6753"))
+df_stable_0 <- df_stable_0 %>% 
+  mutate (GT_ID2 = sapply(strsplit(Genotype_ID, "_"), function(x)x[2])) %>% 
+  merge(meta, by.x = "GT_ID2", by.y = "Sample_ID") %>% 
+  select(Cluster_ID, Genotype_ID2) %>% rename(Genotype_ID = Genotype_ID2)
+df_stable_1 <- data.frame(Cluster_ID =  as.character(0:3),
+             Genotype_ID = c("208667770108_R01C01", "208667770108_R02C01", 
+                             "208667770108_R05C01", "208667770108_R08C01"))
+
+tmp_fun <- function(source_name, imp){
+  if(source_name=="lean_k8_impute0"){
+    df <- df_lean_0
+    }else if(source_name=="lean_k8_impute1"){
+    df <- df_lean_1
+    }else if(source_name=="regain_k4_impute0"){
+    df <- df_regain_0
+    }else if(source_name=="regain_k4_impute1"){
+    df <- df_regain_1
+    }else if(source_name=="stable_k4_impute0"){
+    df <- df_stable_0
+    }else if(source_name=="stable_k4_impute1"){
+    df <- df_stable_1
+    }else{
+      stop("Unknown source name")
+    }
+souporcell <- souporcell %>%
+    mutate(
+      assignment_chr = case_when(
+        status == "doublet" ~ "doublet",
+        status == "unassigned" ~ "unassigned_droplet",
+        status == "singlet" ~ assignment,
+        TRUE ~ NA_character_
+      )
+    ) %>%
+      # Join Genotype_ID for assigned clusters
+      left_join(df %>% select(Cluster_ID, Genotype_ID),
+                by = c("assignment" = "Cluster_ID")) %>%
+      mutate(
+        final_assignment = case_when(
+          assignment_chr %in% c("doublet", "unassigned") ~ assignment_chr,
+          !is.na(Genotype_ID) ~ Genotype_ID,
+          TRUE ~ assignment_chr
+        )
+      ) %>%
+      select(-Genotype_ID, -assignment_chr)
+
+  souporcell <- souporcell %>%
+      mutate(genotype_assignment = if_else(
+        is.na(genotype_assignment) & source == source_name & method=="souporcell_gt" & impute == imp,
+        final_assignment,
+        genotype_assignment
+      ))
+  souporcell
+}
+
+souporcell <- tmp_fun("lean_k8_impute0", 0)
+souporcell <- tmp_fun("lean_k8_impute1", 1)
+souporcell <- tmp_fun("regain_k4_impute0", 0)
+souporcell <- tmp_fun("regain_k4_impute1", 1)
+souporcell <- tmp_fun("stable_k4_impute0", 0)
+souporcell <- tmp_fun("stable_k4_impute1", 1)
+
+souporcell <- souporcell %>% mutate(method_impute = paste0(method, "_impute", impute))
+```
+
+```{r}
+meta$Genotype_ID <- paste0(rownames(meta), "_", meta$Sample_ID)
+maps <- meta %>% select(Genotype_ID, Genotype_ID2)
+rownames(maps) <- maps$Genotype_ID2
+souporcell$genotype_assignment2 <- souporcell$genotype_assignment
+souporcell$genotype_assignment <- maps[souporcell$genotype_assignment2,]$Genotype_ID
+souporcell <- souporcell %>% mutate(genotype_assignment = coalesce(genotype_assignment, genotype_assignment2))
+```
+
+```{r}
+p1 <- souporcell %>% filter(str_detect(source, "lean_k8")) %>%
+ggplot(aes(x = method_impute, fill = genotype_assignment)) +
+  geom_bar(position = "stack") +
+  labs(title = "Lean k=8",
+       x = "Source",
+       y = "Count") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+    scale_fill_manual(values = palette("Polychrome 36")) 
+
+p1.2 <- souporcell %>% filter(str_detect(source, "lean_k8")) %>%
+  filter(method_impute %in% c("demuxafy_souporcell_impute0", "souporcell_gt_impute0")) %>%
+  select(barcode, method_impute, genotype_assignment) %>% 
+  pivot_wider(id_cols = barcode, names_from = method_impute, values_from = genotype_assignment) %>%
+  ggplot(aes(axis1 = demuxafy_souporcell_impute0, 
+             axis2 = souporcell_gt_impute0)) +
+  geom_alluvium(aes(fill = demuxafy_souporcell_impute0), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(limits = c("demuxafy_souporcell_impute0", 
+                              "souporcell_gt_impute0")) +
+  labs(title = "Sample: lean") +
+  theme_minimal()  +
+  scale_fill_manual(values = palette("Polychrome 36")) + 
+  theme(axis.text.x = element_text(size = 14))
+
+p1
+p1.2
+```
+
+```{r}
+p2 <- souporcell %>% filter(str_detect(source, "regain_k4")) %>%
+ggplot(aes(x = method_impute, fill = genotype_assignment)) +
+  geom_bar(position = "stack") +
+  labs(title = "Regain k=4",
+       x = "Source",
+       y = "Count") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+    scale_fill_manual(values = palette("Polychrome 36")) 
+
+p2.2 <- souporcell %>% filter(str_detect(source, "regain_k4")) %>%
+  filter(method_impute %in% c("demuxafy_souporcell_impute0", "souporcell_gt_impute0")) %>%
+  select(barcode, method_impute, genotype_assignment) %>% 
+  pivot_wider(id_cols = barcode, names_from = method_impute, values_from = genotype_assignment) %>%
+  ggplot(aes(axis1 = demuxafy_souporcell_impute0, 
+             axis2 = souporcell_gt_impute0)) +
+  geom_alluvium(aes(fill = demuxafy_souporcell_impute0), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(limits = c("demuxafy_souporcell_impute0", 
+                              "souporcell_gt_impute0")) +
+  labs(title = "Sample: regain") +
+  theme_minimal()  +
+  scale_fill_manual(values = palette("Polychrome 36")) + 
+  theme(axis.text.x = element_text(size = 14))
+
+p2
+p2.2
+```
+
+```{r}
+p3 <- souporcell %>% filter(str_detect(source, "stable_k4")) %>%
+ggplot(aes(x = method_impute, fill = genotype_assignment)) +
+  geom_bar(position = "stack") +
+  labs(title = "Stable k=4",
+       x = "Source",
+       y = "Count") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+    scale_fill_manual(values = palette("Polychrome 36")) 
+
+p3.2 <- souporcell %>% filter(str_detect(source, "stable_k4")) %>%
+  filter(method_impute %in% c("demuxafy_souporcell_impute0", "souporcell_gt_impute0")) %>%
+  select(barcode, method_impute, genotype_assignment) %>% 
+  pivot_wider(id_cols = barcode, names_from = method_impute, values_from = genotype_assignment) %>%
+  ggplot(aes(axis1 = demuxafy_souporcell_impute0, 
+             axis2 = souporcell_gt_impute0)) +
+  geom_alluvium(aes(fill = demuxafy_souporcell_impute0), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(limits = c("demuxafy_souporcell_impute0", 
+                              "souporcell_gt_impute0")) +
+  labs(title = "Sample: stable") +
+  theme_minimal()  +
+  scale_fill_manual(values = palette("Polychrome 36")) + 
+  theme(axis.text.x = element_text(size = 14))
+
+p3
+p3.2
+```
+
+```{r}
+souporcell <- souporcell %>% mutate(sample = sapply(strsplit(source, "_"), `[`, 1),
+                      k = sapply(strsplit(source, "_"), `[`, 2))
+souporcell <- souporcell %>% mutate(sample_config = paste0(sample, "_", k, "_", "impute", impute) )
+
+write.table(souporcell, file=paste0(proj_folder, result_folder, "souporcell_results.txt"), sep="\t", row.names=FALSE, quote=FALSE)
+souporcell <- read.table(paste0(proj_folder, result_folder, "souporcell_results.txt"), header=TRUE, sep="\t")
+```
+
+# Compare Vireo to souporcell results
+
+```{r}
+stable_k4_souporcell <- souporcell %>% filter(str_detect(sample_config, "stable_k4")) %>%
+  filter(method %in% c("demuxafy_souporcell", "souporcell_gt")) %>%
+  select(barcode, method_impute, genotype_assignment) %>% 
+  pivot_wider(id_cols = barcode, names_from = method_impute, values_from = genotype_assignment) 
+
+stable_k4_vireo <-vireo %>% filter(str_detect(sample_config, "stable_k4")) %>%
+  filter(method %in% c("demuxafy_vireo", "vireo_gt")) %>%
+  select(cell, method_impute, genotype_assignment) %>% 
+  pivot_wider(id_cols = cell, names_from = method_impute, values_from = genotype_assignment) 
+
+stable_k4 <- merge(stable_k4_souporcell, stable_k4_vireo, by.x = "barcode", by.y = "cell")
+```
+
+```{r}
+lean_k8_souporcell <- souporcell %>% filter(str_detect(sample_config, "lean_k8")) %>%
+  filter(method %in% c("demuxafy_souporcell", "souporcell_gt")) %>%
+  select(barcode, method_impute, genotype_assignment) %>% 
+  pivot_wider(id_cols = barcode, names_from = method_impute, values_from = genotype_assignment) 
+
+lean_k8_vireo <-vireo %>% filter(str_detect(sample_config, "lean_k8")) %>%
+  filter(method %in% c("demuxafy_vireo", "vireo_gt")) %>%
+  select(cell, method_impute, genotype_assignment) %>% 
+  pivot_wider(id_cols = cell, names_from = method_impute, values_from = genotype_assignment) 
+
+lean_k8 <- merge(lean_k8_souporcell, lean_k8_vireo, by.x = "barcode", by.y = "cell")
+```
+
+```{r}
+regain_k4_souporcell <- souporcell %>% filter(str_detect(sample_config, "regain_k4")) %>%
+  filter(method %in% c("demuxafy_souporcell", "souporcell_gt")) %>%
+  select(barcode, method_impute, genotype_assignment) %>% 
+  pivot_wider(id_cols = barcode, names_from = method_impute, values_from = genotype_assignment) 
+
+regain_k4_vireo <-vireo %>% filter(str_detect(sample_config, "regain_k4")) %>%
+  filter(method %in% c("demuxafy_vireo", "vireo_gt")) %>%
+  select(cell, method_impute, genotype_assignment) %>% 
+  pivot_wider(id_cols = cell, names_from = method_impute, values_from = genotype_assignment) 
+
+regain_k4 <- merge(regain_k4_souporcell, regain_k4_vireo, by.x = "barcode", by.y = "cell")
+```
+
+```{r, echo=FALSE, results=FALSE, message=FALSE, warning=FALSE}
+# Load packages
+library(dplyr)
+library(mclust)
+library(ComplexHeatmap)
+library(circlize)
+library(RColorBrewer)
+library(gridExtra)
+library(grid)
+```
+
+
+```{r}
+# Example df_list: list of dataframes with barcode + clustering columns
+df_list <- list(
+  lean_k8 = lean_k8,
+  regain_k4 = regain_k4,
+  stable_k4 = stable_k4
+)
+
+# Collect all clustering names across all dataframes
+all_cluster_names <- unique(unlist(lapply(df_list, function(df) names(df %>% select(-barcode)))))
+
+# Assign colors to clusterings
+label_colors <- setNames(
+  brewer.pal(max(3, min(12, length(all_cluster_names))), "Paired")[seq_along(all_cluster_names)],
+  all_cluster_names
+)
+
+# Function to compute pairwise ARI matrix and return a Heatmap object
+compute_ari_heatmap <- function(df, label, show_legend = FALSE) {
+  cluster_df <- df %>% select(-barcode)
+  cluster_names <- names(cluster_df)
+
+  # Compute pairwise ARI
+  ari_values <- sapply(cluster_names, function(x) {
+    sapply(cluster_names, function(y) adjustedRandIndex(cluster_df[[x]], cluster_df[[y]]))
+  })
+  rownames(ari_values) <- colnames(ari_values) <- cluster_names
+
+  # Color annotations for clustering names (with hidden legend)
+  top_annot <- HeatmapAnnotation(
+    Clustering = cluster_names,
+    col = list(Clustering = label_colors),
+    show_annotation_name = FALSE,
+    show_legend = FALSE  # This hides the annotation legend
+  )
+
+  left_annot <- rowAnnotation(
+    Clustering = cluster_names,
+    col = list(Clustering = label_colors),
+    show_annotation_name = FALSE,
+    show_legend = FALSE
+  )
+
+  Heatmap(
+    ari_values,
+    name = "ARI",
+    col = colorRampPalette(c("white", "skyblue", "steelblue", "darkblue"))(100),
+    cluster_rows = TRUE,
+    cluster_columns = TRUE,
+    show_row_names = TRUE,
+    show_column_names = FALSE,
+    row_names_gp = gpar(fontsize = 8),
+    column_title = label,
+    top_annotation = top_annot,
+    right_annotation = left_annot,
+    border = TRUE,
+    heatmap_legend_param = list(
+      title = "ARI",
+      direction = "horizontal",
+      title_position = "topcenter",
+      legend_width = unit(5, "cm"),
+      legend_direction = "horizontal"
+    ),
+    show_heatmap_legend = show_legend  # Controls ARI legend visibility
+  )
+}
+
+# Generate the list of Heatmap objects
+heatmap_list <- lapply(seq_along(df_list), function(i) {
+  name <- names(df_list)[i]
+  compute_ari_heatmap(df_list[[name]], name, show_legend = TRUE)
+})
+
+# Create a layout with appropriate spacing for legends
+grid.newpage()
+# Adjust the layout heights to accommodate the horizontal legend
+pushViewport(viewport(layout = grid.layout(2, 2, heights = unit(c(1, 1.1), "null"))))
+
+# Draw each heatmap in its position
+for (i in seq_along(heatmap_list)) {
+  row <- ceiling(i / 2)
+  col <- (i - 1) %% 2 + 1
+  vp <- viewport(layout.pos.row = row, layout.pos.col = col)
+  pushViewport(vp)
+  draw(heatmap_list[[i]], 
+       heatmap_legend_side = "bottom",  # Position ARI legend at bottom
+       newpage = FALSE)
+  popViewport()
+}
+```
+
+```{r}
+# Define the column names you’re passing to axis1, axis2, ..., dynamically
+axis_vars <- c("demuxafy_vireo_impute0", 
+               "demuxafy_vireo_impute1", 
+               "vireo_gt_impute1", 
+               "demuxafy_souporcell_impute0", 
+               "demuxafy_souporcell_impute1",
+               "souporcell_gt_impute0",
+               "souporcell_gt_impute1",
+               "vireo_gt_impute0")
+
+# Build the plot
+regain_k4 %>%
+  slice_sample(n = 5000) %>%
+  ggplot(aes(
+    axis1 = .data[[axis_vars[1]]],
+    axis2 = .data[[axis_vars[2]]],
+    axis3 = .data[[axis_vars[3]]],
+    axis4 = .data[[axis_vars[4]]],
+    axis5 = .data[[axis_vars[5]]],
+    axis6 = .data[[axis_vars[6]]],
+    axis7 = .data[[axis_vars[7]]]
+  )) +
+  geom_alluvium(aes(fill = .data[[axis_vars[1]]]), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(
+    limits = paste0("axis", seq_along(axis_vars)),
+    labels = axis_vars
+  ) +
+  labs(title = "Sample: regain") +
+  theme_minimal() +
+  scale_fill_manual(values = palette("Polychrome 36")) +
+  theme(axis.text.x = element_text(size = 10, angle = 45, hjust = 1))
+```
+
+```{r}
+axis_vars <- c("demuxafy_vireo_impute0", 
+               "demuxafy_vireo_impute1", 
+               "vireo_gt_impute1", 
+               "demuxafy_souporcell_impute0", 
+               "demuxafy_souporcell_impute1",
+               "souporcell_gt_impute0",
+               "souporcell_gt_impute1",
+               "vireo_gt_impute0")
+stable_k4 %>%
+  slice_sample(n = 5000) %>%
+  ggplot(aes(
+        axis1 = .data[[axis_vars[1]]],
+    axis2 = .data[[axis_vars[2]]],
+    axis3 = .data[[axis_vars[3]]],
+    axis4 = .data[[axis_vars[4]]],
+    axis5 = .data[[axis_vars[5]]],
+    axis6 = .data[[axis_vars[6]]],
+    axis7 = .data[[axis_vars[7]]],
+    axis8 = .data[[axis_vars[8]]]
+  )) +
+  geom_alluvium(aes(fill = .data[[axis_vars[1]]]), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(
+    limits = paste0("axis", seq_along(axis_vars)),
+    labels = axis_vars
+  ) +
+  labs(title = "Sample: stable") +
+  theme_minimal() +
+  scale_fill_manual(values = palette("Polychrome 36")) +
+  theme(axis.text.x = element_text(size = 10, angle = 45, hjust = 1))
+```
+
+```{r}
+axis_vars <- c("demuxafy_souporcell_impute0", 
+               "demuxafy_souporcell_impute1",
+               "vireo_gt_impute1", 
+               "vireo_gt_impute0",
+               "souporcell_gt_impute0",
+               "demuxafy_vireo_impute0", 
+               "demuxafy_vireo_impute1", 
+               "souporcell_gt_impute1"
+               )
+lean_k8 %>%
+  slice_sample(n = 5000) %>%
+  ggplot(aes(
+        axis1 = .data[[axis_vars[1]]],
+    axis2 = .data[[axis_vars[2]]],
+    axis3 = .data[[axis_vars[3]]],
+    axis4 = .data[[axis_vars[4]]],
+    axis5 = .data[[axis_vars[5]]],
+    axis6 = .data[[axis_vars[6]]],
+    axis7 = .data[[axis_vars[7]]],
+    axis8 = .data[[axis_vars[8]]]
+  )) +
+  geom_alluvium(aes(fill = .data[[axis_vars[1]]]), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(
+    limits = paste0("axis", seq_along(axis_vars)),
+    labels = axis_vars
+  ) +
+  labs(title = "Sample: lean") +
+  theme_minimal() +
+  scale_fill_manual(values = palette("Polychrome 36")) +
+  theme(axis.text.x = element_text(size = 10, angle = 45, hjust = 1))
+```
+
+# Compare to doublet identification from gene expression
+
+```{r}
+barcode_prefix <- c(
+  "09_hsscAT_Lean_ni_", 
+  
+  "01_hsscAT_St_t0_ni_",
+  "05_hsscAT_St_t1_ni_",
+  "11_hsscAT_St_t2_ni_",
+  
+  "03_hsscAT_Rg_t0_ni_",
+  "07_hsscAT_Rg_t1_ni_",
+  "13_hsscAT_Rg_t2_ni_"
+  )
+
+file_name_SX <- c(
+  "KI_lean_ni_SX_doublet_QCstats.tsv",
+  
+  "KI_st_t0_ni_SX_doublet_QCstats.tsv",
+  "KI_st_t1_ni_SX_doublet_QCstats.tsv",
+  "KI_st_t2_ni_SX_doublet_QCstats.tsv",
+
+  "KI_rg_t0_ni_SX_doublet_QCstats.tsv",
+  "KI_rg_t1_ni_SX_doublet_QCstats.tsv",
+  "KI_rg_t2_ni_SX_doublet_QCstats.tsv"
+)
+
+file_name_CB <- c(
+  "KI_lean_ni_CB_doublet_QCstats.tsv",
+  
+  "KI_st_t0_ni_CB_doublet_QCstats.tsv",
+  "KI_st_t1_ni_CB_doublet_QCstats.tsv",
+  "KI_st_t2_ni_CB_doublet_QCstats.tsv",
+
+  "KI_rg_t0_ni_CB_doublet_QCstats.tsv",
+  "KI_rg_t1_ni_CB_doublet_QCstats.tsv",
+  "KI_rg_t2_ni_CB_doublet_QCstats.tsv"
+)
+
+```
+
+```{r}
+df <- data.frame()
+
+for (i in 1:length(file_name_SX)) {
+  sx <- read.table(paste0("/home/siluo/public/_Projects/Human_AT/KarolinskaCohort/doubletStats/",
+                          file_name_SX[i]), 
+                   sep="\t", header=TRUE)
+  cb <- read.table(paste0("/home/siluo/public/_Projects/Human_AT/KarolinskaCohort/doubletStats/",
+                          file_name_CB[i]),
+                    sep="\t", header=TRUE)
+  sx$barcode <- paste0(barcode_prefix[i], sx$barcode)
+  cb$barcode <- paste0(barcode_prefix[i], cb$barcode)
+  sx %>% select(barcode, doubletClass, QC) %>% rename(doubletClass_SX = doubletClass, QC_SX = QC) -> sx
+  cb %>% select(barcode, doubletClass, QC) %>% rename(doubletClass_CB = doubletClass, QC_CB = QC) -> cb
+  tmp <- merge(sx, cb, by="barcode")
+  print(dim(sx))
+  print(dim(cb))
+  print(dim(tmp))
+  df <- rbind(df, tmp)
+}
+
+lean_qc <- df %>% filter(str_detect(barcode, "Lean"))
+regain_qc <- df %>% filter(str_detect(barcode, "Rg"))
+stable_qc <- df %>% filter(str_detect(barcode, "St"))
+```
+
+```{r}
+lean <- merge(lean_qc, lean_k8, by.x="barcode", by.y="barcode")
+regain <- merge(regain_qc, regain_k4, by.x="barcode", by.y="barcode")
+stable <- merge(stable_qc, stable_k4, by.x="barcode", by.y="barcode")
+```
+
+```{r}
+axis_vars <- c("demuxafy_souporcell_impute0", 
+               "demuxafy_souporcell_impute1",
+               "vireo_gt_impute1", 
+               "vireo_gt_impute0",
+               "doubletClass_SX",
+               "doubletClass_CB",
+               "QC_SX",
+               "QC_CB"
+               )
+
+lean %>%
+  slice_sample(n = 5000) %>%
+  ggplot(aes(
+        axis1 = .data[[axis_vars[1]]],
+    axis2 = .data[[axis_vars[2]]],
+    axis3 = .data[[axis_vars[3]]],
+    axis4 = .data[[axis_vars[4]]],
+    axis5 = .data[[axis_vars[5]]],
+    axis6 = .data[[axis_vars[6]]],
+    axis7 = .data[[axis_vars[7]]],
+    axis8 = .data[[axis_vars[8]]]
+  )) +
+  geom_alluvium(aes(fill = .data[[axis_vars[1]]]), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(
+    limits = paste0("axis", seq_along(axis_vars)),
+    labels = axis_vars
+  ) +
+  labs(title = "Sample: lean") +
+  theme_minimal() +
+  scale_fill_manual(values = palette("Polychrome 36")) +
+  theme(axis.text.x = element_text(size = 10, angle = 45, hjust = 1))
+```
+
+```{r}
+axis_vars <- c("demuxafy_vireo_impute0", 
+               "demuxafy_vireo_impute1", 
+               "vireo_gt_impute1", 
+               "demuxafy_souporcell_impute0", 
+               "demuxafy_souporcell_impute1",
+               "souporcell_gt_impute0",
+               "doubletClass_SX",
+               "doubletClass_CB",
+               "QC_SX",
+               "QC_CB"
+               # "souporcell_gt_impute1",
+               # "vireo_gt_impute0"
+               )
+
+# Build the plot
+regain %>%
+  # slice_sample(n = 5000) %>%
+  ggplot(aes(
+    axis1 = .data[[axis_vars[1]]],
+    axis2 = .data[[axis_vars[2]]],
+    axis3 = .data[[axis_vars[3]]],
+    axis4 = .data[[axis_vars[4]]],
+    axis5 = .data[[axis_vars[5]]],
+    axis6 = .data[[axis_vars[6]]],
+    axis7 = .data[[axis_vars[7]]],
+    axis8 = .data[[axis_vars[8]]],
+    axis9 = .data[[axis_vars[9]]],
+    axis10 = .data[[axis_vars[10]]]
+  )) +
+  geom_alluvium(aes(fill = .data[[axis_vars[1]]]), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(
+    limits = paste0("axis", seq_along(axis_vars)),
+    labels = axis_vars
+  ) +
+  labs(title = "Sample: regain") +
+  theme_minimal() +
+  scale_fill_manual(values = palette("Polychrome 36")) +
+  theme(axis.text.x = element_text(size = 10, angle = 45, hjust = 1))
+```
+
+```{r}
+axis_vars <- c("demuxafy_vireo_impute0", 
+               "demuxafy_vireo_impute1", 
+               "vireo_gt_impute1", 
+               "demuxafy_souporcell_impute0", 
+               "demuxafy_souporcell_impute1",
+               "doubletClass_SX",
+               "doubletClass_CB",
+               "QC_SX",
+               "QC_CB"
+               # "souporcell_gt_impute0",
+               # "souporcell_gt_impute1",
+               # "vireo_gt_impute0"
+               )
+stable %>%
+  slice_sample(n = 5000) %>%
+  ggplot(aes(
+        axis1 = .data[[axis_vars[1]]],
+    axis2 = .data[[axis_vars[2]]],
+    axis3 = .data[[axis_vars[3]]],
+    axis4 = .data[[axis_vars[4]]],
+    axis5 = .data[[axis_vars[5]]],
+    axis6 = .data[[axis_vars[6]]],
+    axis7 = .data[[axis_vars[7]]],
+    axis8 = .data[[axis_vars[8]]],
+    axis9 = .data[[axis_vars[9]]]
+  )) +
+  geom_alluvium(aes(fill = .data[[axis_vars[1]]]), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(
+    limits = paste0("axis", seq_along(axis_vars)),
+    labels = axis_vars
+  ) +
+  labs(title = "Sample: stable") +
+  theme_minimal() +
+  scale_fill_manual(values = palette("Polychrome 36")) +
+  theme(axis.text.x = element_text(size = 10, angle = 45, hjust = 1))
+```

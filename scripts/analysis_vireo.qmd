@@ -286,9 +286,35 @@ pairsplot(p,
           colby = "donor_id")
 ```
 
+```{r, warning=FALSE, message=FALSE}
+res <- read.table(paste0(proj_folder, "benchmark_res/vireo_gt/imputed1/regain/k4/", "prop_ambient.tsv"), header=TRUE, sep = '\t')
+log_lik_data <- res[, 2:5]
+
+mat <- t(log_lik_data)
+mat <- mat/colMeans(mat)
+metadata <- vireo_gt_regain_k4_impute0[,c("cell", "donor_id")]
+colnames(mat) <- rownames(metadata)
+metadata$donor_id <- factor(metadata$donor_id)
+p <- pca(mat, metadata = metadata, removeVar = 0)
+myscreeplot(p)
+
+biplot(p, 
+       pointSize = 1,
+       showLoadings = TRUE, 
+       colby = "donor_id", 
+       lab = NULL, 
+       legendPosition = "right",
+       xlim = NULL, ylim=NULL) 
+
+pairsplot(p, 
+          pointSize = 0.5,
+          components=paste0("PC",1:4), 
+          colby = "donor_id")
+```
+
 ### Stable
 #### vireo
-```{r, warning=FALSE, message=FALSE, , fig.width=12, fig.height=12}
+```{r, warning=FALSE, message=FALSE, fig.width=12, fig.height=12}
 res <- read.table(paste0(proj_folder, "benchmark_res/vireo/stable/k4/", "prop_ambient.tsv"), header=TRUE, sep = '\t')
 log_lik_data <- res[, 2:5]
 
@@ -936,4 +962,53 @@ for (i in seq_along(heatmap_list)) {
 }
 ```
 
+```{r}
+regain_k4 %>%
+  ggplot(aes(axis1 = demuxafy_vireo_impute0, 
+             axis2 = demuxafy_souporcell_impute0)) +
+  geom_alluvium(aes(fill = demuxafy_vireo_impute0), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(limits = c("demuxafy_vireo_impute0", "demuxafy_souporcell_impute0")) +
+  labs(title = "Sample: regain") +
+  theme_minimal()  +
+  scale_fill_manual(values = palette("Polychrome 36")) + 
+  theme(axis.text.x = element_text(size = 10))
+
+stable_k4 %>%
+  ggplot(aes(axis1 = demuxafy_vireo_impute0, 
+             axis2 = demuxafy_souporcell_impute0)) +
+  geom_alluvium(aes(fill = demuxafy_vireo_impute0), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(limits = c("demuxafy_vireo_impute0", "demuxafy_souporcell_impute0")) +
+  labs(title = "Sample: stable") +
+  theme_minimal()  +
+  scale_fill_manual(values = palette("Polychrome 36")) + 
+  theme(axis.text.x = element_text(size = 10))
+
+lean_k8 %>%
+  ggplot(aes(axis1 = demuxafy_vireo_impute0, 
+             axis2 = demuxafy_souporcell_impute0)) +
+  geom_alluvium(aes(fill = demuxafy_vireo_impute0), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(limits = c("demuxafy_vireo_impute0", "demuxafy_souporcell_impute0")) +
+  labs(title = "Sample: lean") +
+  theme_minimal()  +
+  scale_fill_manual(values = palette("Polychrome 36")) + 
+  theme(axis.text.x = element_text(size = 14))
+
+lean_k8 %>%
+  ggplot(aes(axis1 = demuxafy_vireo_impute0, 
+             axis2 = demuxafy_souporcell_impute0)) +
+  geom_alluvium(aes(fill = demuxafy_vireo_impute0), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(limits = c("vireo_gt_impute1", "souporcell_gt_impute0")) +
+  labs(title = "Sample: lean") +
+  theme_minimal()  +
+  scale_fill_manual(values = palette("Polychrome 36")) + 
+  theme(axis.text.x = element_text(size = 14))
+```
 

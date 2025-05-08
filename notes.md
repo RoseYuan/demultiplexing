@@ -240,6 +240,8 @@ singularity exec containers/Demuxafy.sif cellsnp_pileup.py \
 sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="rsync -avm $WORK/data/siluo/demultiplexing/benchmark_res/demuxafy_vireo $PUBLIC/SiyuanLuo/projects/demultiplexing/benchmark_res/ 2>&1 | tee logs/cp_to_euler_8.log"
 
 sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="rsync -avm $PUBLIC/SiyuanLuo/projects/demultiplexing/merged_data $WORK/data/siluo/demultiplexing/"
+
+sbatch -c 4 --time=12:00:00 --mem-per-cpu=8092 --wrap="rsync -avm $WORK/data/siluo/demultiplexing/merged_bam_res $PUBLIC/SiyuanLuo/projects/demultiplexing/"
 ```
 
 # Others
