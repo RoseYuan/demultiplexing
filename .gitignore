@@ -27,4 +27,6 @@ scripts/*.txt
 scripts/*.pdf
 scripts/*.rmarkdown
 scripts/analysis_all_files
-
+.DS_Store
+._.DS_Store
+.cache/
