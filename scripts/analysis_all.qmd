@@ -996,7 +996,7 @@ souporcell <- souporcell %>% mutate(sample = sapply(strsplit(source, "_"), `[`, 
 souporcell <- souporcell %>% mutate(sample_config = paste0(sample, "_", k, "_", "impute", impute) )
 
 write.table(souporcell, file=paste0(proj_folder, result_folder, "souporcell_results.txt"), sep="\t", row.names=FALSE, quote=FALSE)
-souporcell <- read.table(paste0(proj_folder, result_folder, "souporcell_results.txt"), header=TRUE, sep="\t")
+souporcell <- read.table(paste0(proj_folder, result_folder, "/souporcell_results.txt"), header=TRUE, sep="\t")
 ```
 
 # Compare Vireo to souporcell results

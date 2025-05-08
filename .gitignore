@@ -19,4 +19,8 @@ benchmarks/*
 stan_consensus.pickle
 benchmark_res/*
 *.best
+GDA-8v1-0_D2.csv
+*GDA-8v1-0_D2.csv
+merged_data/*
+merged_bam_res/*
 
