@@ -14,7 +14,7 @@ rule cellsnp:
     benchmark:
         os.path.join(config['OUT_DIR'],"benchmarks/demultiplexing/vireo/{group}/cellsnp.txt")
     resources:
-        tmpdir=os.environ.get("TMPDIR", "/tmp") 
+        tmpdir=os.environ.get("TMPDIR", "/scratch")
     container:
         "containers/Demuxafy.sif"
     shell:
@@ -41,9 +41,9 @@ rule vireo:
     log:
         os.path.join(config['OUT_DIR'],"logs/demultiplexing/vireo/{group}/k{num_clusters}.log")
     benchmark:
-        os.path.join(config['OUT_DIR'],"benchmarks/demultiplexing/vireo/{group}/k{num_clusters}.txt")
+        os.path.join(config['OUT_DIR'], "benchmarks/demultiplexing/vireo/{group}/k{num_clusters}.txt")
     resources:
-        tmpdir=os.environ.get("TMPDIR", "/tmp") 
+        tmpdir=os.environ.get("TMPDIR", "/scratch")
     container:
         "containers/Demuxafy.sif"
     shell:
@@ -67,7 +67,7 @@ rule demuxafy_vireo:
     container:
         "containers/Demuxafy.sif"
     resources:
-        tmpdir=os.environ.get("TMPDIR", "/tmp")
+        tmpdir=os.environ.get("TMPDIR", "/scratch")
     shell:
         """
         Assign_Indiv_by_Geno.R \
