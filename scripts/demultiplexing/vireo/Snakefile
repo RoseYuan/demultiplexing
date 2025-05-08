@@ -14,7 +14,7 @@ rule vireo_gt:
     benchmark:
         os.path.join(config['OUT_DIR'],"benchmarks/demultiplexing/vireo_gt/imputed{imputed}/{group}/k{num_clusters}.txt")
     resources:
-        tmpdir=os.environ.get("TMPDIR", "/tmp") 
+        tmpdir=os.environ.get("TMPDIR", "/scratch")
     container:
         "containers/Demuxafy.sif"
     shell:
