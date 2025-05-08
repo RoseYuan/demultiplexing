@@ -4,4 +4,4 @@ printshellcmds: True
 rerun-incomplete: True
 use-singularity: true
 rerun-triggers: mtime
-singularity-args: "--bind ${PUBLIC}/SiyuanLuo/softwares/reference_data --env CC=/usr/bin/gcc --env CXX=/usr/bin/g++"
+singularity-args: "--bind $PUBLIC/SiyuanLuo/softwares/reference_data,/scratch --env CC=/usr/bin/gcc --env CXX=/usr/bin/g++"
