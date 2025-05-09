@@ -89,6 +89,14 @@ p2 <- ggplot(demuxlet, aes(x = source, fill = type2)) +
 p1 + p2
 ```
 
+```{r}
+demuxlet <- demuxlet %>%
+  mutate(best_guess = if_else(type2 %in% c("SNG", "DBL_0.1", "DBL_0.2", "DBL_0.3"),
+                              SNG.1ST,
+                              type2))
+write.table(demuxlet, file=paste0(proj_folder, result_folder, "/demuxlet_results.txt"), sep="\t", row.names=FALSE, quote=FALSE)
+```
+
 # Vireo
 ## Load
 ```{r, warning=FALSE}
@@ -469,7 +477,6 @@ vireo <- vireo %>% mutate(sample_config = paste0(sample, "_", k, "_", "impute", 
 
 vireo <- subset(vireo, select = -c(genotype_assignment2, final_assignment))
 write.table(vireo, file=paste0(proj_folder, result_folder, "/vireo_results.txt"), sep="\t", row.names=FALSE, quote=FALSE)
-vireo <- read.table(paste0(proj_folder, result_folder, "/vireo_results.txt"), header=TRUE, sep="\t")
 ```
 
 # Souporcell
@@ -996,10 +1003,15 @@ souporcell <- souporcell %>% mutate(sample = sapply(strsplit(source, "_"), `[`, 
 souporcell <- souporcell %>% mutate(sample_config = paste0(sample, "_", k, "_", "impute", impute) )
 
 write.table(souporcell, file=paste0(proj_folder, result_folder, "souporcell_results.txt"), sep="\t", row.names=FALSE, quote=FALSE)
-souporcell <- read.table(paste0(proj_folder, result_folder, "/souporcell_results.txt"), header=TRUE, sep="\t")
 ```
 
 # Compare Vireo to souporcell results
+
+```{r}
+vireo <- read.table(paste0(proj_folder, result_folder, "/vireo_results.txt"), header=TRUE, sep="\t")
+souporcell <- read.table(paste0(proj_folder, result_folder, "/souporcell_results.txt"), header=TRUE, sep="\t")
+demuxlet <- read.table(paste0(proj_folder, result_folder, "/demuxlet_results.txt"), header=TRUE, sep="\t")
+```
 
 ```{r}
 stable_k4_souporcell <- souporcell %>% filter(str_detect(sample_config, "stable_k4")) %>%
@@ -1013,9 +1025,9 @@ stable_k4_vireo <-vireo %>% filter(str_detect(sample_config, "stable_k4")) %>%
   pivot_wider(id_cols = cell, names_from = method_impute, values_from = genotype_assignment) 
 
 stable_k4 <- merge(stable_k4_souporcell, stable_k4_vireo, by.x = "barcode", by.y = "cell")
-```
 
-```{r}
+
+
 lean_k8_souporcell <- souporcell %>% filter(str_detect(sample_config, "lean_k8")) %>%
   filter(method %in% c("demuxafy_souporcell", "souporcell_gt")) %>%
   select(barcode, method_impute, genotype_assignment) %>% 
@@ -1026,10 +1038,15 @@ lean_k8_vireo <-vireo %>% filter(str_detect(sample_config, "lean_k8")) %>%
   select(cell, method_impute, genotype_assignment) %>% 
   pivot_wider(id_cols = cell, names_from = method_impute, values_from = genotype_assignment) 
 
-lean_k8 <- merge(lean_k8_souporcell, lean_k8_vireo, by.x = "barcode", by.y = "cell")
-```
+lean_demuxlet <-demuxlet %>% filter(str_detect(source, "lean")) %>%
+  select(BARCODE, source, best_guess) %>% 
+  pivot_wider(id_cols = BARCODE, names_from = source, values_from = best_guess)  %>% rename(demuxlet_impute0=demuxlet_imputed0_lean)
 
-```{r}
+lean_k8 <- merge(lean_k8_souporcell, lean_k8_vireo, by.x = "barcode", by.y = "cell")
+lean_k8 <- merge(lean_k8, lean_demuxlet, by.x = "barcode", by.y = "BARCODE")
+
+
+
 regain_k4_souporcell <- souporcell %>% filter(str_detect(sample_config, "regain_k4")) %>%
   filter(method %in% c("demuxafy_souporcell", "souporcell_gt")) %>%
   select(barcode, method_impute, genotype_assignment) %>% 
@@ -1294,7 +1311,7 @@ file_name_CB <- c(
 
 ```{r}
 df <- data.frame()
-
+qc <- data.frame()
 for (i in 1:length(file_name_SX)) {
   sx <- read.table(paste0("/home/siluo/public/_Projects/Human_AT/KarolinskaCohort/doubletStats/",
                           file_name_SX[i]), 
@@ -1304,12 +1321,17 @@ for (i in 1:length(file_name_SX)) {
                     sep="\t", header=TRUE)
   sx$barcode <- paste0(barcode_prefix[i], sx$barcode)
   cb$barcode <- paste0(barcode_prefix[i], cb$barcode)
+  sx$qc_method <- "SX"
+  cb$qc_method <- "CB"
+  qc <- rbind(qc, sx)
+  qc <- rbind(qc, cb)
+  
   sx %>% select(barcode, doubletClass, QC) %>% rename(doubletClass_SX = doubletClass, QC_SX = QC) -> sx
   cb %>% select(barcode, doubletClass, QC) %>% rename(doubletClass_CB = doubletClass, QC_CB = QC) -> cb
   tmp <- merge(sx, cb, by="barcode")
-  print(dim(sx))
-  print(dim(cb))
-  print(dim(tmp))
+  # print(dim(sx))
+  # print(dim(cb))
+  # print(dim(tmp))
   df <- rbind(df, tmp)
 }
 
@@ -1322,6 +1344,9 @@ stable_qc <- df %>% filter(str_detect(barcode, "St"))
 lean <- merge(lean_qc, lean_k8, by.x="barcode", by.y="barcode")
 regain <- merge(regain_qc, regain_k4, by.x="barcode", by.y="barcode")
 stable <- merge(stable_qc, stable_k4, by.x="barcode", by.y="barcode")
+
+saveRDS(lean, file = paste0(proj_folder, result_folder, "/lean.rds"))
+lean <- readRDS(paste0(proj_folder, result_folder, "/lean.rds"))
 ```
 
 ```{r}
@@ -1442,3 +1467,362 @@ stable %>%
   scale_fill_manual(values = palette("Polychrome 36")) +
   theme(axis.text.x = element_text(size = 10, angle = 45, hjust = 1))
 ```
+
+# Look into the lean sample result
+```{r}
+axis_vars <- c("demuxafy_souporcell_impute0", 
+               "demuxafy_souporcell_impute1",
+               "vireo_gt_impute1", 
+               "vireo_gt_impute0",
+               "demuxlet_impute0",
+               "doubletClass_SX",
+               "doubletClass_CB",
+               "QC_SX",
+               "QC_CB"
+               )
+
+lean %>%
+  slice_sample(n = 5000) %>%
+  ggplot(aes(
+        axis1 = .data[[axis_vars[1]]],
+    axis2 = .data[[axis_vars[2]]],
+    axis3 = .data[[axis_vars[3]]],
+    axis4 = .data[[axis_vars[4]]],
+    axis5 = .data[[axis_vars[5]]],
+    axis6 = .data[[axis_vars[6]]],
+    axis7 = .data[[axis_vars[7]]],
+    axis8 = .data[[axis_vars[8]]],
+    axis9 = .data[[axis_vars[9]]]
+  )) +
+  geom_alluvium(aes(fill = .data[[axis_vars[1]]]), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(
+    limits = paste0("axis", seq_along(axis_vars)),
+    labels = axis_vars
+  ) +
+  labs(title = "Sample: lean") +
+  theme_minimal() +
+  scale_fill_manual(values = palette("Polychrome 36")) +
+  theme(axis.text.x = element_text(size = 10, angle = 45, hjust = 1))
+```
+
+Filter according to QC of SX and CB:
+```{r}
+axis_vars <- c("demuxafy_souporcell_impute0", 
+               "demuxafy_souporcell_impute1",
+               "vireo_gt_impute1", 
+               "vireo_gt_impute0",
+               "demuxlet_impute0"
+               )
+
+lean %>% filter(QC_CB == "pass") %>% filter(QC_SX == "pass") %>%
+  slice_sample(n = 5000) %>%
+  ggplot(aes(
+        axis1 = .data[[axis_vars[1]]],
+    axis2 = .data[[axis_vars[2]]],
+    axis3 = .data[[axis_vars[3]]],
+    axis4 = .data[[axis_vars[4]]],
+    axis5 = .data[[axis_vars[5]]]
+  )) +
+  geom_alluvium(aes(fill = .data[[axis_vars[1]]]), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(
+    limits = paste0("axis", seq_along(axis_vars)),
+    labels = axis_vars
+  ) +
+  labs(title = "Sample: lean") +
+  theme_minimal() +
+  scale_fill_manual(values = palette("Polychrome 36")) +
+  theme(axis.text.x = element_text(size = 10, angle = 45, hjust = 1))
+```
+
+## Check the best guess from Vireo
+```{r}
+vireo_gt_impute0 <- read.table(paste0(proj_folder, result_folder, "/vireo_gt/imputed0/lean/k8/donor_ids.tsv"), header=TRUE, sep="\t")
+vireo_gt_impute1 <- read.table(paste0(proj_folder, result_folder, "/vireo_gt/imputed1/lean/k8/donor_ids.tsv"), header=TRUE, sep="\t")
+vireo_gt_impute0 <- vireo_gt_impute0 %>% rename(vireo_gt_impute0_best_singlet=best_singlet)
+vireo_gt_impute1 <- vireo_gt_impute1 %>% rename(vireo_gt_impute1_best_singlet=best_singlet)
+vireo_gt_impute1$vireo_gt_impute1_best_singlet <- maps[vireo_gt_impute1$vireo_gt_impute1_best_singlet,]$Genotype_ID
+lean <- merge(lean, vireo_gt_impute0[,c("cell", "vireo_gt_impute0_best_singlet")], by.x="barcode", by.y="cell")
+lean <- merge(lean, vireo_gt_impute1[,c("cell", "vireo_gt_impute1_best_singlet")], by.x="barcode", by.y="cell")
+
+axis_vars <- c("demuxafy_souporcell_impute0", 
+               "demuxafy_souporcell_impute1",
+               "vireo_gt_impute1_best_singlet", 
+               "vireo_gt_impute0_best_singlet",
+               "vireo_gt_impute1", 
+               "vireo_gt_impute0",
+               "demuxlet_impute0"
+               )
+
+lean %>% filter(QC_CB == "pass") %>% filter(QC_SX == "pass") %>%
+  slice_sample(n = 5000) %>%
+  ggplot(aes(
+        axis1 = .data[[axis_vars[1]]],
+    axis2 = .data[[axis_vars[2]]],
+    axis3 = .data[[axis_vars[3]]],
+    axis4 = .data[[axis_vars[4]]],
+    axis5 = .data[[axis_vars[5]]],
+    axis6 = .data[[axis_vars[6]]],
+    axis7 = .data[[axis_vars[7]]]
+  )) +
+  geom_alluvium(aes(fill = .data[[axis_vars[1]]]), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(
+    limits = paste0("axis", seq_along(axis_vars)),
+    labels = axis_vars
+  ) +
+  labs(title = "Sample: lean") +
+  theme_minimal() +
+  scale_fill_manual(values = palette("Polychrome 36")) +
+  theme(axis.text.x = element_text(size = 10, angle = 45, hjust = 1))
+```
+
+## Cross check with Falko's results
+
+```{r}
+falko_vireo_gt_impute0 <- read.table("~/public/_Projects/Human_AT/KarolinskaCohort/SNPdemux_Falko/o33530_KI_SNPdemux_vireo_GT/hsscAT_Lean_ni-i_KI_8N_from-plink-vcf_genome1K.phase3.SNP_AF5e2.chr1toX.hg38.demux/donor_ids.tsv", header=TRUE, sep="\t") %>% mutate(falko_vireo_gt_impute0=donor_id)
+
+falko_vireo_gt_impute1 <- read.table("~/public/_Projects/Human_AT/KarolinskaCohort/SNPdemux_Falko/o33530_KI_SNPdemux_vireo_GT/hsscAT_Lean_ni-i_KI_8N_from-imputed-vcf_genome1K.phase3.SNP_AF5e2.chr1toX.hg38.demux/donor_ids.tsv", header=TRUE, sep="\t") %>% mutate(falko_vireo_gt_impute1=donor_id)
+falko_vireo_gt_impute1$falko_vireo_gt_impute1 <- maps[falko_vireo_gt_impute1$falko_vireo_gt_impute1,]$Genotype_ID
+
+falko_vireo_no_gt <- read.table("~/public/_Projects/Human_AT/KarolinskaCohort/SNPdemux_Falko/o33530_KI_SNPdemux_vireo_noGT/hsscAT_Lean_ni-i_KI_8N_genome1K.phase3.SNP_AF5e2.chr1toX.hg38.demux/donor_ids.tsv", header=TRUE, sep="\t")  %>% mutate(falko_vireo_no_gt=donor_id)
+
+lean <- merge(lean, falko_vireo_gt_impute0[,c("cell", "falko_vireo_gt_impute0")], by.x="barcode", by.y="cell")
+lean <- merge(lean, falko_vireo_gt_impute1[,c("cell", "falko_vireo_gt_impute1")], by.x="barcode", by.y="cell")
+lean <- merge(lean, falko_vireo_no_gt[,c("cell", "falko_vireo_no_gt")], by.x="barcode", by.y="cell")
+
+
+axis_vars <- c("demuxafy_souporcell_impute0", 
+               "demuxafy_souporcell_impute1",
+               "falko_vireo_gt_impute0", 
+               "falko_vireo_gt_impute1",
+               "falko_vireo_no_gt",
+               "vireo_gt_impute1", 
+               "vireo_gt_impute0",
+               "demuxlet_impute0"
+               )
+
+lean %>% filter(QC_CB == "pass") %>% filter(QC_SX == "pass") %>%
+  slice_sample(n = 5000) %>%
+  ggplot(aes(
+        axis1 = .data[[axis_vars[1]]],
+    axis2 = .data[[axis_vars[2]]],
+    axis3 = .data[[axis_vars[3]]],
+    axis4 = .data[[axis_vars[4]]],
+    axis5 = .data[[axis_vars[5]]],
+    axis6 = .data[[axis_vars[6]]],
+    axis7 = .data[[axis_vars[7]]],
+    axis8 = .data[[axis_vars[8]]]
+  )) +
+  geom_alluvium(aes(fill = .data[[axis_vars[1]]]), width = 1/4) +
+  geom_stratum(width = 1/4, fill = "grey") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum))) +
+  scale_x_discrete(
+    limits = paste0("axis", seq_along(axis_vars)),
+    labels = axis_vars
+  ) +
+  labs(title = "Sample: lean") +
+  theme_minimal() +
+  scale_fill_manual(values = palette("Polychrome 36")) +
+  theme(axis.text.x = element_text(size = 10, angle = 45, hjust = 1))
+```
+
+
+## Check the PCA of souporcell
+```{r}
+res <- read.table(paste0(proj_folder, result_folder, "/souporcell/lean/k8/", "clusters_tmp.tsv"), header=FALSE, sep = '\t')
+log_lik_data <- res[, paste0("V", 3:10)]
+
+# mat <- t(log_lik_data)
+
+mat <- apply(log_lik_data, 1, function(x) {
+  x_stable <- x - max(x)  # subtract the max of the row
+  exp(x_stable) / sum(exp(x_stable))
+})
+mat <- mat/colMeans(mat)
+metadata <- res[, c("V2", "V1")]
+colnames(mat) <- rownames(metadata)
+metadata$V2 <- factor(metadata$V2)
+p <- pca(mat, metadata = metadata, removeVar = 0)
+myscreeplot(p)
+
+p1<- biplot(p, 
+       showLoadings = TRUE, 
+       colby = "V2", 
+       pointSize = 1,
+       lab = NULL, 
+       legendPosition = "right",
+       xlim = NULL, ylim=NULL)  +
+    scale_color_manual(values = palette("Polychrome 36")) 
+
+p2 <- biplot(p, 
+       showLoadings = TRUE, 
+       colby = "V2", 
+       pointSize = 1,
+       lab = NULL, 
+       legendPosition = "right",
+       x = "PC3",
+       y = "PC4",
+       xlim = NULL, ylim=NULL)  +
+    scale_color_manual(values = palette("Polychrome 36")) 
+
+p3 <- biplot(p, 
+       showLoadings = TRUE, 
+       colby = "V2", 
+       pointSize = 1,
+       lab = NULL, 
+       legendPosition = "right",
+       x = "PC5",
+       y = "PC6",
+       xlim = NULL, ylim=NULL)  +
+    scale_color_manual(values = palette("Polychrome 36")) 
+
+p4 <- biplot(p, 
+       showLoadings = TRUE, 
+       colby = "V2", 
+       pointSize = 1,
+       lab = NULL, 
+       legendPosition = "right",
+       x = "PC2",
+       y = "PC4",
+       xlim = NULL, ylim=NULL)  +
+    scale_color_manual(values = palette("Polychrome 36")) 
+
+(p1 + p2)
+(p3 + p4)
+```
+
+## Check the quality metrics
+
+Cluster 4
+```{r}
+c4 <- lean %>% filter(demuxafy_souporcell_impute0=="unassigned_cluster_4") %>% 
+  filter(QC_CB == "pass") %>% filter(QC_SX == "pass") %>%
+  select(barcode) %>% unlist
+
+qc %>% filter(barcode %in% c4) %>%
+  pivot_longer(cols = c(nCount_RNA, nFeature_RNA, percent.mt, percent.ribo),
+               names_to = "metric",
+               values_to = "value") %>%
+  ggplot(aes(x = qc_method, y=value, fill=metric)) +
+  geom_violin(trim=FALSE) +
+  geom_jitter(width = 0.15, size = 0.05, alpha = 0.5) +
+  facet_wrap(~metric, scales="free_y") +
+  theme_minimal() +
+  labs(title = "Violin plots of quality control metrics",
+       x = "Metric",
+       y = "Value") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+Remove outliers:
+```{r}
+qc %>% filter(barcode %in% c4) %>%
+  filter(nCount_RNA < 3000 & nFeature_RNA < 2000) %>%
+  pivot_longer(cols = c(nCount_RNA, nFeature_RNA, percent.mt, percent.ribo),
+               names_to = "metric",
+               values_to = "value") %>%
+  ggplot(aes(x = qc_method, y=value, fill=metric)) +
+  geom_violin(trim=FALSE) +
+  geom_jitter(width = 0.15, size = 0.05, alpha = 0.5) +
+  facet_wrap(~metric, scales="free_y") +
+  theme_minimal() +
+  labs(title = "Violin plots of quality control metrics for cluster 4",
+       x = "Metric",
+       y = "Value") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+```{r}
+qc_c4 <- qc %>% filter(barcode %in% c4) %>%
+  filter(nCount_RNA < 3000 & nFeature_RNA < 2000) 
+```
+
+```{r}
+tmp <- data.frame(PC1=p$rotated$PC1, PC2=p$rotated$PC2, PC3=p$rotated$PC3, PC4=p$rotated$PC4, 
+                  barcode=p$metadata$V1, souporcell_cluster=p$metadata$V2)
+
+p5 <- ggplot(tmp, aes(x=PC1, y=PC2, colour = souporcell_cluster)) +
+    geom_point() +
+    # facet_wrap(~metric, scales="free_y") +
+    theme_minimal() +
+    labs(title = "PCA plot of souporcell clusters",
+         x = "PC1",
+         y = "PC2") +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+  scale_color_manual(values = palette("Polychrome 36")) 
+
+tmp <- merge(tmp, qc, by="barcode")
+
+p6 <- ggplot(tmp, aes(x=PC1, y=PC2, colour = souporcell_cluster)) +
+    geom_point() +
+    # facet_wrap(~metric, scales="free_y") +
+    theme_minimal() +
+    labs(title = "PCA plot of souporcell clusters",
+         x = "PC1",
+         y = "PC2") +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+  scale_color_manual(values = palette("Polychrome 36")) 
+
+p5 + p6
+```
+
+```{r}
+sum(tmp$PC1 < -5)
+sum(tmp$PC1 > -5 & tmp$PC1 < -2.5)
+```
+
+Cluster 6
+```{r}
+c6 <- lean %>% filter(demuxafy_souporcell_impute0=="14_7036") %>% 
+  filter(QC_CB == "pass") %>% filter(QC_SX == "pass") %>%
+  select(barcode) %>% unlist
+
+qc %>% filter(barcode %in% c6) %>%
+  pivot_longer(cols = c(nCount_RNA, nFeature_RNA, percent.mt, percent.ribo),
+               names_to = "metric",
+               values_to = "value") %>%
+  ggplot(aes(x = qc_method, y=value, fill=metric)) +
+  geom_violin(trim=FALSE) +
+  geom_jitter(width = 0.15, size = 0.05, alpha = 0.5) +
+  facet_wrap(~metric, scales="free_y") +
+  theme_minimal() +
+  labs(title = "Violin plots of quality control metrics for cluster 6/14_7036",
+       x = "Metric",
+       y = "Value") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+
+```{r}
+sum(tmp$PC2 < -5)
+sum(tmp$PC1 > 2.5 & tmp$PC2 < -5)
+```
+
+The souporcell likelihood value is highly clustered.
+
+```{r}
+vireo_gt_14 <- lean %>% filter(vireo_gt_impute0=="14_7036") %>% 
+  filter(QC_CB == "pass") %>% filter(QC_SX == "pass") %>%
+  select(barcode) %>% unlist
+
+qc %>% filter(barcode %in% c6) %>%
+  mutate(vireo_gt = ifelse(barcode%in% vireo_gt_14, "overlapped", "non-overlapped")) %>%
+  pivot_longer(cols = c(nCount_RNA, nFeature_RNA, percent.mt, percent.ribo),
+               names_to = "metric",
+               values_to = "value") %>%
+  ggplot(aes(x = qc_method, y=value, fill=metric)) +
+  geom_violin(trim=FALSE) +
+  geom_jitter(width = 0.15, size = 0.05, alpha = 0.5) +
+  facet_wrap(~metric, scales="free_y") +
+  theme_minimal() +
+  labs(title = "Violin plots of quality control metrics for cluster 6/14_7036",
+       x = "Metric",
+       y = "Value") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
