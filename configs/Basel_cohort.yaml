@@ -1,0 +1,34 @@
+# Path configurations
+BAM_DIR: Basel/processed_bams/  # output path for processed bams
+OUT_DIR: Basel/results/
+REF_FASTA: reference_data/hg38.fa
+POP_VCF: reference_data/genome1K.phase3.SNP_AF5e2.chr1toX.withchr.hg38.vcf.gz
+# VCF files
+imputed: 0
+VCF_FILE:
+  imputed:
+    lean: 
+  raw:
+    lean: Basel/from_plink_GRh38_only_chr_snps_filtered_alt.vcf.gz
+VCF_FILE_MERGED:
+  imputed: 
+  raw: 
+
+# Sample groups
+GROUP_DIR:
+  lean: 
+   - Basel/o38116_CellRangerCount_2025-03-27--09-23-16/S156_02/
+
+# Cluster parameters
+NUM_CLUSTERS:
+  lean: [5]
+
+# Methods to use
+METHODS:
+  demuxlet: False
+  vireo: True
+  souporcell: True
+  demuxafy_souporcell: True
+  demuxafy_vireo: True
+
+tag_group: CB

@@ -1,0 +1,39 @@
+# Path configurations
+BAM_DIR: L2/processed_bams/  # output path for processed bams
+OUT_DIR: L2/results/
+REF_FASTA: reference_data/hg38.fa
+POP_VCF: reference_data/genome1K.phase3.SNP_AF5e2.chr1toX.withchr.hg38.vcf.gz
+# VCF files
+imputed: 0
+VCF_FILE:
+  imputed:
+    lean: 
+    res: 
+  raw:
+    lean: L2/L2_lean.vcf.gz
+    res: L2/L2_res.vcf.gz
+VCF_FILE_MERGED:
+  imputed: 
+  raw: 
+
+# Sample groups
+GROUP_DIR:
+  lean: 
+   - L2/o33530_hs_sc-vis_AT_Leipzig_mergebams/hs_sc-vis_AT_Lean_Leipzig/
+  res: 
+   - L2/o33530_hs_sc-vis_AT_Leipzig_mergebams/hs_sc-vis_AT_Res_t0-t1_Leipzig/
+
+# Cluster parameters
+NUM_CLUSTERS:
+  lean: [5]
+  res: [5]
+
+# Methods to use
+METHODS:
+  demuxlet: False
+  vireo: True
+  souporcell: True
+  demuxafy_souporcell: True
+  demuxafy_vireo: True
+
+tag_group: CB

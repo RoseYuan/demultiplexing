@@ -1,0 +1,44 @@
+# Path configurations
+BAM_DIR: L1/processed_bams/  # output path for processed bams
+OUT_DIR: L1/results/
+REF_FASTA: reference_data/hg38.fa
+POP_VCF: reference_data/genome1K.phase3.SNP_AF5e2.chr1toX.withchr.hg38.vcf.gz
+# VCF files
+imputed: 0
+VCF_FILE:
+  imputed:
+    lean: 
+    res: 
+    non: 
+  raw:
+    lean: L1/L1_lean.vcf.gz
+    res: L1/L1_res.vcf.gz
+    non: L1/L1_non.vcf.gz
+VCF_FILE_MERGED:
+  imputed: 
+  raw: 
+
+# Sample groups
+GROUP_DIR:
+  lean: 
+   - L1/o38116_CellRangerCount_2025-03-27--09-20-22/S156_01/
+  res: 
+   - L1/S156_cohortL1_mergebams/S156_05-06/
+  non: 
+   - L1/CellRangerCount_2024-04-09--13-03-56/03-04_L_t0-t1_non/
+
+# Cluster parameters
+NUM_CLUSTERS:
+  lean: [6]
+  res: [8]
+  non: [7]
+
+# Methods to use
+METHODS:
+  demuxlet: False
+  vireo: True
+  souporcell: True
+  demuxafy_souporcell: True
+  demuxafy_vireo: True
+
+tag_group: CB

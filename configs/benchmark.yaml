@@ -1,31 +1,31 @@
 # Path configurations
-BAM_DIR: processed_data/processed_bams/
-OUT_DIR: benchmark_res/
+BAM_DIR: KI/processed_data/processed_bams/
+OUT_DIR: KI/benchmark_res/
 REF_FASTA: reference_data/hg38.fa
 POP_VCF: reference_data/genome1K.phase3.SNP_AF5e2.chr1toX.withchr.hg38.vcf.gz
 # VCF files
-imputed: 0
+imputed: 1
 VCF_FILE:
   imputed:
-    lean: o33530_KI_vcfs_imputed/imputed_lean_pool_alt.vcf.gz
-    regain: o33530_KI_vcfs_imputed/imputed_regain_pool_alt.vcf.gz
-    stable: o33530_KI_vcfs_imputed/imputed_stable_pool_alt.vcf.gz
+    lean: KI/o33530_KI_vcfs_imputed/imputed_lean_pool_alt.vcf.gz
+    regain: KI/o33530_KI_vcfs_imputed/imputed_regain_pool_alt.vcf.gz
+    stable: KI/o33530_KI_vcfs_imputed/imputed_stable_pool_alt.vcf.gz
   raw:
-    lean: o33530_KI_vcfs/lean.vcf.gz
-    regain: o33530_KI_vcfs/regain.vcf.gz
-    stable: o33530_KI_vcfs/stable.vcf.gz
+    lean: KI/o33530_KI_vcfs/lean.vcf.gz
+    regain: KI/o33530_KI_vcfs/regain.vcf.gz
+    stable: KI/o33530_KI_vcfs/stable.vcf.gz
 VCF_FILE_MERGED:
-  imputed: o33530_KI_vcfs_imputed/imputed_all_pool_alt.vcf.gz
-  raw: o33530_KI_vcfs/from_plink_GRh38_only_chr_snps_filtered_alt.vcf.gz
+  imputed: KI/o33530_KI_vcfs_imputed/imputed_all_pool_alt.vcf.gz
+  raw: KI/o33530_KI_vcfs/from_plink_GRh38_only_chr_snps_filtered_alt.vcf.gz
 
 # Sample groups
 GROUP_DIR:
   lean: 
-   - o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/
+   - KI/o33530_CellRangerCount_2025-02-25--20-13-55/335301_10-S186_10_hsscAT_Lean_i_KI/
   regain: 
-   - o33530_CellRangerCount_2025-02-25--20-14-41/335301_03-S186_03_hsscAT_Rg_t0_ni_KI/
+   - KI/o33530_CellRangerCount_2025-02-25--20-14-41/335301_03-S186_03_hsscAT_Rg_t0_ni_KI/
   stable: 
-   - o33530_CellRangerCount_2025-02-26--00-57-38/335301_12-S186_12_hsscAT_St_t2_i_KI/
+   - KI/o33530_CellRangerCount_2025-02-26--00-57-38/335301_12-S186_12_hsscAT_St_t2_i_KI/
 
 # Cluster parameters
 NUM_CLUSTERS:

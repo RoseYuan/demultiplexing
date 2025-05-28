@@ -1,0 +1,39 @@
+# Path configurations
+BAM_DIR: cohortM/processed_bams/  # output path for processed bams
+OUT_DIR: cohortM/results/
+REF_FASTA: reference_data/hg38.fa
+POP_VCF: reference_data/genome1K.phase3.SNP_AF5e2.chr1toX.withchr.hg38.vcf.gz
+# VCF files
+imputed: 0
+VCF_FILE:
+  imputed:
+    res: 
+    non: 
+  raw:
+    res: cohortM/S156_cohortM_vcfs/GRh38_only_autosome_snps_res_alt.vcf.gz
+    non: cohortM/S156_cohortM_vcfs/GRh38_only_autosome_snps_non_alt.vcf.gz
+VCF_FILE_MERGED:
+  imputed: 
+  raw: 
+
+# Sample groups
+GROUP_DIR:
+  res: 
+   - cohortM/o38116_CellRangerCount_2025-03-27--09-21-15/S156_07/
+  non: 
+   - cohortM/o38116_CellRangerCount_2025-03-27--09-21-15/S156_08/
+
+# Cluster parameters
+NUM_CLUSTERS:
+  res: [8]
+  non: [7]
+
+# Methods to use
+METHODS:
+  demuxlet: False
+  vireo: True
+  souporcell: True
+  demuxafy_souporcell: True
+  demuxafy_vireo: True
+
+tag_group: CB
